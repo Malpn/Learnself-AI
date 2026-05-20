@@ -861,15 +861,20 @@ let currentPage = 'dashboard';
 // ════════════════════════════════════════
 async function init() {
   // Init Supabase if keys provided
-  if (CONFIG.SUPABASE_URL !== 'https://alkxhymessoscjcqknla.supabase.co') {
-    supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-    supabaseClient.auth.onAuthStateChange(handleAuthChange);
+  // Always init supabase
+  supabaseClient = window.supabase.createClient(
+    CONFIG.SUPABASE_URL,
+    CONFIG.SUPABASE_ANON_KEY,
+    { auth: { persistSession: true, autoRefreshToken: true, storage: window.localStorage } }
+  );
+  supabaseClient.auth.onAuthStateChange(handleAuthChange);
+  try {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (session) {
       currentUser = session.user;
       await loadUserProfile();
     }
-  }
+  } catch(e) { console.log('Session check failed', e); }
 
   // Hide loading after 1.8s
   setTimeout(() => {
@@ -890,12 +895,14 @@ function handleAuthChange(event, session) {
   } else if (event === 'SIGNED_OUT') {
     currentUser = null;
     userProfile = null;
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('onboard-screen').style.display = 'none';
     showAuth();
   }
 }
 
 async function loadUserProfile() {
-  if (!supabase || !currentUser) return;
+  if (!supabaseClient || !currentUser) return;
   try {
     const { data } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
     userProfile = data;
