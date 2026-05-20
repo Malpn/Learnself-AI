@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="theme-color" content="#07090F"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="description" content="LearnSelf AI — Personalized Learning Intelligence Platform"/>
+<title>LearnSelf AI</title>
+
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+<style>
+/* ─── DESIGN TOKENS ─── */
+:root {
+  --bg: #07090F;
+  --surface: #0D1117;
+  --card: #131923;
+  --card2: #182030;
+  --border: #1C2A3D;
+  --border2: #253650;
+  --accent: #E8304A;
+  --accent2: #FF6B81;
+  --gold: #F5A623;
+  --teal: #00C8E8;
+  --green: #00D68F;
+  --purple: #9B6DFF;
+  --white: #EDF2FF;
+  --muted: #4A5568;
+  --text: #8FA3BE;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,0.6);
+}
+
+/* ─── RESET ─── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+button, input, select, textarea { font-family: inherit; }
+img { max-width: 100%; }
+
+/* ─── LOADING SCREEN ─── */
+#loading-screen {
+  position: fixed; inset: 0; background: var(--bg); z-index: 1000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+}
+.loading-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 32px; color: var(--white); letter-spacing: -1px; }
+.loading-logo span { color: var(--accent); }
+.loading-bar-track { width: 200px; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+.loading-bar-fill { height: 100%; background: var(--accent); border-radius: 1px; animation: loadingFill 1.8s ease forwards; }
+@keyframes loadingFill { from { width: 0%; } to { width: 100%; } }
+.loading-text { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 1px; }
+
+/* ─── AUTH SCREEN ─── */
+#auth-screen {
+  display: none; min-height: 100vh;
+  background: radial-gradient(ellipse 80% 60% at 20% 40%, rgba(232,48,74,0.06) 0%, transparent 60%),
+              radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,200,232,0.04) 0%, transparent 50%);
+}
+.auth-container { max-width: 440px; margin: 0 auto; padding: 40px 20px; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+.auth-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 28px; color: var(--white); letter-spacing: -0.8px; margin-bottom: 40px; }
+.auth-logo span { color: var(--accent); }
+.auth-tagline { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--white); letter-spacing: -0.6px; line-height: 1.2; margin-bottom: 10px; }
+.auth-tagline span { color: var(--accent); }
+.auth-sub { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 36px; font-weight: 300; }
+.auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--card); padding: 4px; border-radius: var(--radius-sm); margin-bottom: 24px; }
+.auth-tab { padding: 9px; border-radius: 6px; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; transition: all .2s; color: var(--muted); }
+.auth-tab.active { background: var(--accent); color: #fff; }
+.form-group { margin-bottom: 14px; }
+.form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 6px; letter-spacing: 0.3px; }
+.form-input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; color: var(--white); outline: none; transition: border-color .2s; }
+.form-input:focus { border-color: var(--accent); }
+.form-input::placeholder { color: var(--muted); }
+.form-select { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14px; color: var(--white); outline: none; appearance: none; cursor: pointer; }
+.btn-primary { width: 100%; background: var(--accent); color: #fff; border: none; padding: 13px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 700; cursor: pointer; font-family: 'Syne', sans-serif; letter-spacing: -0.2px; transition: all .2s; margin-top: 4px; }
+.btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
+.auth-divider-line { flex: 1; height: 1px; background: var(--border); }
+.auth-divider-text { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 1px; }
+.btn-google { width: 100%; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all .2s; }
+.btn-google:hover { border-color: var(--border2); color: var(--white); background: var(--card); }
+.auth-error { background: rgba(232,48,74,0.1); border: 1px solid rgba(232,48,74,0.2); color: var(--accent); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 14px; display: none; }
+.auth-success { background: rgba(0,214,143,0.1); border: 1px solid rgba(0,214,143,0.2); color: var(--green); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 14px; display: none; }
+
+/* ─── ONBOARDING ─── */
+#onboard-screen { display: none; min-height: 100vh; padding: 40px 20px; }
+.onboard-container { max-width: 480px; margin: 0 auto; }
+.onboard-progress { display: flex; gap: 6px; margin-bottom: 40px; }
+.ob-dot { height: 3px; flex: 1; border-radius: 2px; background: var(--border); transition: background .4s; }
+.ob-dot.active { background: var(--accent); opacity: 0.5; }
+.ob-dot.done { background: var(--accent); }
+.ob-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; color: var(--white); margin-bottom: 40px; }
+.ob-logo span { color: var(--accent); }
+.ob-step { display: none; animation: fadeUp .3s ease; }
+.ob-step.active { display: block; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.ob-emoji { font-size: 48px; margin-bottom: 18px; display: block; }
+.ob-title { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--white); letter-spacing: -0.6px; margin-bottom: 8px; line-height: 1.2; }
+.ob-sub { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 28px; font-weight: 300; }
+.ob-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+.ob-option { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: all .2s; }
+.ob-option:hover { border-color: var(--border2); }
+.ob-option.selected { border-color: var(--accent); background: rgba(232,48,74,0.07); }
+.ob-opt-icon { font-size: 22px; flex-shrink: 0; }
+.ob-opt-text { flex: 1; }
+.ob-opt-name { font-size: 14px; font-weight: 600; color: var(--white); }
+.ob-opt-sub { font-size: 12px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+.ob-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 10px; transition: all .2s; flex-shrink: 0; }
+.ob-option.selected .ob-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.ob-grid-item { padding: 16px 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: all .2s; text-align: center; }
+.ob-grid-item:hover { border-color: var(--border2); }
+.ob-grid-item.selected { border-color: var(--accent); background: rgba(232,48,74,0.07); }
+.ob-grid-icon { font-size: 26px; margin-bottom: 8px; }
+.ob-grid-name { font-size: 13px; font-weight: 600; color: var(--white); }
+.ob-grid-sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 300; }
+.ob-analyzing { text-align: center; padding: 20px 0; }
+.ob-spinner { width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin .8s linear infinite; margin: 0 auto 20px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ob-analyze-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--white); margin-bottom: 6px; }
+.ob-analyze-sub { font-size: 13px; color: var(--muted); font-weight: 300; margin-bottom: 24px; }
+.ob-ai-steps { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.ob-ai-step { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; color: var(--muted); transition: all .5s; }
+.ob-ai-step.done { color: var(--text); border-color: var(--border2); }
+.ob-ai-step-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); transition: background .4s; flex-shrink: 0; }
+.ob-ai-step.done .ob-ai-step-dot { background: var(--green); }
+.ob-reveal { text-align: center; padding: 10px 0; }
+.ob-reveal-ring { width: 100px; height: 100px; border-radius: 50%; border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 20px; position: relative; animation: ringPulse 2s ease-in-out infinite; }
+@keyframes ringPulse { 0%,100%{box-shadow:0 0 0 0 rgba(232,48,74,.2)}50%{box-shadow:0 0 0 12px rgba(232,48,74,0)} }
+.ob-reveal-type { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--white); letter-spacing: -0.5px; margin-bottom: 8px; }
+.ob-reveal-sub { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 20px; font-weight: 300; max-width: 340px; margin-left: auto; margin-right: auto; }
+.ob-traits { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 28px; }
+.ob-trait { font-size: 11px; padding: 5px 12px; border-radius: 100px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-weight: 500; }
+
+/* ─── MAIN APP ─── */
+#app-screen { display: none; }
+.app-layout { display: flex; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar { width: 256px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; transition: transform .3s ease; }
+.sidebar-logo { padding: 20px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.sidebar-logo-mark { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 14px; color: #fff; flex-shrink: 0; }
+.sidebar-logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; color: var(--white); letter-spacing: -0.3px; }
+.sidebar-logo-text span { color: var(--accent); }
+.sidebar-user { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.sidebar-user-name { font-size: 13px; font-weight: 600; color: var(--white); margin-bottom: 2px; }
+.sidebar-user-info { font-size: 11px; color: var(--muted); font-weight: 300; }
+.sidebar-badge { display: inline-block; margin-top: 6px; font-size: 10px; padding: 2px 8px; border-radius: 100px; background: rgba(232,48,74,0.1); color: var(--accent); font-weight: 600; border: 1px solid rgba(232,48,74,0.2); }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 10px 10px; }
+.nav-section-label { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; padding: 10px 8px 4px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--radius-sm); cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 500; transition: all .2s; margin-bottom: 1px; border: 1px solid transparent; text-decoration: none; }
+.nav-item:hover { background: var(--card); color: var(--text); }
+.nav-item.active { background: var(--card); color: var(--white); border-color: var(--border); }
+.nav-icon { font-size: 15px; width: 20px; text-align: center; }
+.nav-badge { margin-left: auto; font-size: 9px; padding: 2px 6px; border-radius: 100px; font-weight: 700; font-family: 'DM Mono', monospace; }
+.sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); }
+.fp-mini-label { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.fp-mini-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.fp-mini-label2 { font-size: 10px; color: var(--text); width: 64px; font-size: 10px; }
+.fp-mini-track { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.fp-mini-fill { height: 100%; border-radius: 2px; }
+.fp-mini-val { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); width: 26px; text-align: right; }
+.logout-btn { width: 100%; background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 8px; border-radius: var(--radius-sm); font-size: 12px; cursor: pointer; transition: all .2s; margin-top: 10px; font-family: 'DM Sans', sans-serif; }
+.logout-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Main content */
+.main-content { margin-left: 256px; flex: 1; min-height: 100vh; }
+.topbar { position: sticky; top: 0; z-index: 30; background: rgba(7,9,15,0.92); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+.topbar-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; color: var(--white); letter-spacing: -0.3px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.notif-btn { position: relative; width: 34px; height: 34px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; transition: all .2s; }
+.notif-btn:hover { border-color: var(--border2); }
+.notif-badge { position: absolute; top: -4px; right: -4px; width: 15px; height: 15px; background: var(--accent); border-radius: 50%; border: 2px solid var(--bg); font-size: 8px; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.demo-badge { background: rgba(232,48,74,0.12); border: 1px solid rgba(232,48,74,0.25); color: var(--accent); font-size: 10px; font-weight: 700; padding: 4px 10px; border-radius: 100px; letter-spacing: 0.8px; text-transform: uppercase; font-family: 'DM Mono', monospace; }
+
+/* Pages */
+.page { display: none; padding: 24px; animation: fadeUp .3s ease; }
+.page.active { display: block; }
+
+/* ─── DASHBOARD ─── */
+.dash-greeting { margin-bottom: 20px; }
+.dash-greeting h1 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--white); letter-spacing: -0.5px; margin-bottom: 3px; }
+.dash-greeting p { font-size: 13px; color: var(--muted); font-weight: 300; }
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; cursor: pointer; transition: all .2s; }
+.stat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.stat-val { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--white); letter-spacing: -0.8px; }
+.stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.stat-sub { font-size: 11px; margin-top: 6px; font-weight: 600; }
+.insight-banner { background: linear-gradient(135deg, rgba(232,48,74,0.07), rgba(245,166,35,0.04)); border: 1px solid rgba(232,48,74,0.15); border-radius: var(--radius); padding: 18px; margin-bottom: 20px; cursor: pointer; transition: border-color .2s; }
+.insight-banner:hover { border-color: rgba(232,48,74,0.3); }
+.insight-chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.2); border-radius: 100px; padding: 3px 10px; font-size: 10px; font-weight: 600; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; font-family: 'DM Mono', monospace; margin-bottom: 10px; }
+.insight-text { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--white); line-height: 1.4; margin-bottom: 6px; letter-spacing: -0.3px; }
+.insight-sub-text { font-size: 12px; color: var(--muted); line-height: 1.6; font-weight: 300; }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.section-head h2 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--white); letter-spacing: -0.3px; }
+.see-all { font-size: 12px; color: var(--muted); cursor: pointer; transition: color .2s; }
+.see-all:hover { color: var(--text); }
+.topics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+.topic-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all .2s; position: relative; overflow: hidden; }
+.topic-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.topic-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+.tc-accent::before { background: var(--accent); }
+.tc-teal::before { background: var(--teal); }
+.tc-gold::before { background: var(--gold); }
+.tc-green::before { background: var(--green); }
+.topic-tag { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; font-weight: 500; }
+.topic-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--white); margin-bottom: 4px; letter-spacing: -0.2px; }
+.topic-desc { font-size: 11px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; font-weight: 300; }
+.prog-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 2px; }
+.prog-label { font-size: 10px; color: var(--muted); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+/* ─── LEARNING PAGE ─── */
+.learn-header { margin-bottom: 18px; }
+.learn-breadcrumb { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.learn-breadcrumb span { color: var(--text); }
+.learn-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--white); letter-spacing: -0.5px; margin-bottom: 8px; }
+.learn-meta-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.meta-chip { font-size: 11px; padding: 3px 10px; border-radius: 100px; border: 1px solid var(--border); color: var(--muted); font-family: 'DM Mono', monospace; }
+.meta-chip.active-chip { border-color: var(--green); color: var(--green); background: rgba(0,214,143,0.06); }
+.format-tabs { display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.format-tabs::-webkit-scrollbar { display: none; }
+.fmt-tab { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s; white-space: nowrap; flex-shrink: 0; }
+.fmt-tab:hover { border-color: var(--border2); color: var(--text); }
+.fmt-tab.active { border-color: var(--accent); background: rgba(232,48,74,0.08); color: var(--accent); }
+.ai-rec-tag { font-size: 9px; background: var(--accent); color: #fff; padding: 1px 5px; border-radius: 3px; font-family: 'DM Mono', monospace; letter-spacing: 0.5px; }
+.content-area { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 14px; min-height: 240px; }
+.content-visual { text-align: center; padding: 16px 0; }
+.big-icon { font-size: 64px; margin-bottom: 14px; display: block; }
+.content-visual h3 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: var(--white); margin-bottom: 8px; }
+.content-visual p { font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 420px; margin: 0 auto; font-weight: 300; }
+.formula { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 20px; margin: 14px auto; max-width: 280px; font-family: 'DM Mono', monospace; font-size: 14px; color: var(--white); text-align: center; }
+.formula span { color: var(--accent); }
+.clarity-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 12px; }
+.clarity-q { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--white); margin-bottom: 12px; }
+.clarity-btns { display: flex; gap: 8px; }
+.clarity-btn { flex: 1; padding: 10px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+.cb-yes { border-color: var(--green); color: var(--green); background: rgba(0,214,143,0.06); }
+.cb-sort { border-color: var(--gold); color: var(--gold); background: rgba(245,166,35,0.06); }
+.cb-no { border-color: var(--accent); color: var(--accent); background: rgba(232,48,74,0.06); }
+.realworld-box { background: rgba(245,166,35,0.05); border: 1px solid rgba(245,166,35,0.15); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.rw-label { font-size: 10px; font-weight: 600; color: var(--gold); letter-spacing: 1.5px; text-transform: uppercase; font-family: 'DM Mono', monospace; margin-bottom: 6px; }
+.rw-text { font-size: 13px; color: var(--text); line-height: 1.6; font-weight: 300; }
+
+/* ─── AI CHAT TUTOR ─── */
+.chat-fab { position: fixed; bottom: 24px; right: 24px; z-index: 200; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.chat-fab-btn { width: 50px; height: 50px; background: var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; box-shadow: 0 8px 24px rgba(232,48,74,0.35); transition: all .2s; border: none; }
+.chat-fab-btn:hover { transform: scale(1.08); }
+.chat-window { width: 320px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: none; flex-direction: column; max-height: 440px; box-shadow: var(--shadow-lg); animation: slideUp .3s ease; }
+.chat-window.open { display: flex; }
+@keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.chat-head { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.chat-avatar { width: 30px; height: 30px; background: rgba(232,48,74,0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.chat-head-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; color: var(--white); }
+.chat-head-status { font-size: 10px; color: var(--green); }
+.chat-close { margin-left: auto; cursor: pointer; color: var(--muted); font-size: 14px; background: none; border: none; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.chat-msg { max-width: 85%; }
+.chat-msg.ai { align-self: flex-start; }
+.chat-msg.user { align-self: flex-end; }
+.chat-bubble { padding: 9px 12px; border-radius: 10px; font-size: 12px; line-height: 1.6; font-weight: 300; }
+.chat-msg.ai .chat-bubble { background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 3px 10px 10px 10px; }
+.chat-msg.user .chat-bubble { background: var(--accent); color: #fff; border-radius: 10px 3px 10px 10px; }
+.chat-time { font-size: 9px; color: var(--muted); padding: 2px 4px; font-family: 'DM Mono', monospace; }
+.chat-msg.user .chat-time { text-align: right; }
+.chat-typing { display: flex; gap: 3px; padding: 9px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 3px 10px 10px 10px; width: fit-content; }
+.typing-dot { width: 5px; height: 5px; background: var(--muted); border-radius: 50%; animation: typeDot 1.2s ease-in-out infinite; }
+.typing-dot:nth-child(2) { animation-delay: .2s; }
+.typing-dot:nth-child(3) { animation-delay: .4s; }
+@keyframes typeDot { 0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)} }
+.chat-sugs { display: flex; gap: 5px; flex-wrap: wrap; padding: 0 12px 8px; }
+.chat-sug { font-size: 10px; padding: 4px 9px; border-radius: 100px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; transition: all .2s; white-space: nowrap; }
+.chat-sug:hover { border-color: var(--accent); color: var(--accent); }
+.chat-input-row { padding: 8px 10px; border-top: 1px solid var(--border); display: flex; gap: 6px; flex-shrink: 0; }
+.chat-input { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 12px; color: var(--white); outline: none; transition: border-color .2s; }
+.chat-input:focus { border-color: var(--accent); }
+.chat-input::placeholder { color: var(--muted); }
+.chat-send { background: var(--accent); border: none; width: 30px; height: 30px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; transition: opacity .2s; flex-shrink: 0; }
+.chat-send:hover { opacity: .85; }
+
+/* ─── FINGERPRINT PAGE ─── */
+.fp-hero { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; text-align: center; margin-bottom: 16px; position: relative; overflow: hidden; }
+.fp-hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(232,48,74,0.05) 0%, transparent 70%); }
+.fp-ring { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 28px; margin: 0 auto 14px; animation: ringPulse 2s ease-in-out infinite; }
+.fp-type { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--white); letter-spacing: -0.4px; margin-bottom: 4px; }
+.fp-sub { font-size: 12px; color: var(--muted); font-weight: 300; max-width: 320px; margin: 0 auto 10px; line-height: 1.6; }
+.fp-month-badge { display: inline-block; background: rgba(232,48,74,0.1); border: 1px solid rgba(232,48,74,0.2); color: var(--accent); font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 100px; font-family: 'DM Mono', monospace; letter-spacing: 1px; }
+.fp-bars { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+.fp-bars-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--white); margin-bottom: 14px; }
+.fp-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.fp-bar-label { font-size: 11px; color: var(--text); width: 110px; flex-shrink: 0; }
+.fp-bar-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.fp-bar-fill { height: 100%; border-radius: 3px; transition: width 1.5s ease; }
+.fp-bar-val { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); width: 28px; text-align: right; }
+.fp-insights-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.fp-insight-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.fp-insight-icon { font-size: 22px; margin-bottom: 8px; }
+.fp-insight-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+.fp-insight-text { font-size: 11px; color: var(--muted); line-height: 1.6; font-weight: 300; }
+.fp-suggestion { background: linear-gradient(135deg, rgba(232,48,74,0.07), rgba(245,166,35,0.04)); border: 1px solid rgba(232,48,74,0.18); border-radius: var(--radius); padding: 18px; }
+.fp-sug-label { font-size: 10px; font-weight: 600; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; font-family: 'DM Mono', monospace; margin-bottom: 8px; }
+.fp-sug-text { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--white); line-height: 1.4; letter-spacing: -0.3px; margin-bottom: 6px; }
+.fp-sug-body { font-size: 12px; color: var(--muted); line-height: 1.7; font-weight: 300; }
+
+/* ─── ARENA PAGE ─── */
+.contest-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 12px; cursor: pointer; transition: all .2s; }
+.contest-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.cc-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+.cc-org { display: flex; align-items: center; gap: 10px; }
+.cc-logo { width: 34px; height: 34px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+.cc-org-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.cc-org-type { font-size: 10px; color: var(--muted); font-weight: 300; }
+.cc-match { background: rgba(0,214,143,0.1); border: 1px solid rgba(0,214,143,0.2); color: var(--green); font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 100px; font-family: 'DM Mono', monospace; white-space: nowrap; }
+.cc-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--white); margin-bottom: 5px; letter-spacing: -0.2px; line-height: 1.3; }
+.cc-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; font-weight: 300; }
+.cc-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+.cc-tag { font-size: 10px; padding: 2px 8px; border-radius: 100px; border: 1px solid var(--border); color: var(--muted); }
+.cc-footer { display: flex; align-items: center; justify-content: space-between; }
+.cc-meta { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.cc-apply { background: var(--accent); color: #fff; border: none; padding: 7px 14px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; cursor: pointer; transition: opacity .2s; font-family: 'DM Sans', sans-serif; }
+.cc-apply:hover { opacity: .85; }
+.cc-apply.applied { background: var(--green); }
+
+/* ─── COMMUNITY PAGE ─── */
+.comm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+.comm-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all .2s; }
+.comm-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.comm-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; margin-bottom: 10px; }
+.comm-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--white); margin-bottom: 3px; }
+.comm-members { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; margin-bottom: 8px; }
+.comm-join { width: 100%; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 7px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 600; cursor: pointer; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+.comm-join:hover { border-color: var(--accent); color: var(--accent); }
+.comm-join.joined { border-color: var(--green); color: var(--green); background: rgba(0,214,143,0.06); }
+.peer-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; transition: all .2s; }
+.peer-card:hover { border-color: var(--border2); }
+.peer-avatar { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); }
+.peer-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--white); margin-bottom: 2px; }
+.peer-info { font-size: 11px; color: var(--muted); font-weight: 300; }
+.peer-match { font-size: 10px; font-weight: 700; font-family: 'DM Mono', monospace; }
+.peer-actions { margin-left: auto; display: flex; gap: 5px; }
+.peer-btn { padding: 5px 10px; border-radius: var(--radius-sm); font-size: 10px; font-weight: 700; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+.peer-btn.connect { background: var(--accent); border-color: var(--accent); color: #fff; }
+.peer-btn.connected { background: rgba(0,214,143,0.1); border-color: var(--green); color: var(--green); }
+
+/* ─── TEACHER DASHBOARD ─── */
+.teacher-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+.t-stat { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.t-stat-val { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--white); letter-spacing: -0.5px; }
+.t-stat-label { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.student-table { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.st-header { display: grid; grid-template-columns: 2fr 1fr 1.2fr 1fr; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+.st-row { display: grid; grid-template-columns: 2fr 1fr 1.2fr 1fr; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); align-items: center; transition: background .2s; }
+.st-row:last-child { border-bottom: none; }
+.st-row:hover { background: rgba(255,255,255,0.01); }
+.st-name { font-size: 12px; font-weight: 600; color: var(--white); }
+.st-sub { font-size: 10px; color: var(--muted); font-weight: 300; }
+.st-prog-track { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; width: 60px; }
+.st-prog-fill { height: 100%; border-radius: 2px; }
+.st-prog-val { font-size: 11px; font-weight: 600; color: var(--white); margin-top: 3px; }
+.style-pill { font-size: 10px; padding: 2px 7px; border-radius: 100px; font-weight: 500; }
+.alert-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* ─── TOAST / NOTIF ─── */
+.toast { position: fixed; bottom: 80px; right: 20px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; display: flex; align-items: center; gap: 10px; z-index: 500; transform: translateY(60px); opacity: 0; transition: all .35s ease; max-width: 280px; box-shadow: var(--shadow); }
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast-text { font-size: 12px; color: var(--text); line-height: 1.4; }
+.toast-text strong { color: var(--white); font-weight: 600; }
+
+/* ─── MOBILE ─── */
+.mobile-topbar { display: none; position: sticky; top: 0; z-index: 30; background: rgba(7,9,15,0.95); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); padding: 0 16px; height: 50px; align-items: center; justify-content: space-between; }
+.mob-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; color: var(--white); }
+.mob-logo span { color: var(--accent); }
+.mob-menu-btn { width: 34px; height: 34px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; color: var(--text); }
+.mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 6px 0 10px; z-index: 40; justify-content: space-around; }
+.mob-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 12px; cursor: pointer; flex: 1; }
+.mob-nav-icon { font-size: 17px; }
+.mob-nav-label { font-size: 9px; color: var(--muted); font-weight: 500; letter-spacing: 0.3px; }
+.mob-nav-item.active .mob-nav-label { color: var(--accent); }
+.mob-drawer { position: fixed; inset: 0; z-index: 200; display: none; }
+.mob-drawer.open { display: flex; }
+.mob-drawer-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.7); }
+.mob-drawer-panel { position: absolute; left: 0; top: 0; bottom: 0; width: 260px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; animation: slideInL .3s ease; overflow-y: auto; }
+@keyframes slideInL { from{transform:translateX(-100%)} to{transform:translateX(0)} }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main-content { margin-left: 0; padding-bottom: 60px; }
+  .topbar { display: none; }
+  .mobile-topbar { display: flex; }
+  .mobile-nav { display: flex; }
+  .chat-fab { bottom: 70px; right: 16px; }
+  .chat-window { width: calc(100vw - 32px); }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .topics-grid { grid-template-columns: 1fr; }
+  .fp-insights-grid { grid-template-columns: 1fr; }
+  .teacher-stats { grid-template-columns: 1fr 1fr; }
+  .st-header { display: none; }
+  .st-row { grid-template-columns: 1fr 1fr; }
+  .comm-grid { grid-template-columns: 1fr; }
+  .page { padding: 16px; }
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ─── UTILS ─── */
+.hidden { display: none !important; }
+.text-accent { color: var(--accent); }
+.text-green { color: var(--green); }
+.text-gold { color: var(--gold); }
+.text-teal { color: var(--teal); }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="loading-logo">LearnSelf<span>.</span>AI</div>
+  <div class="loading-bar-track"><div class="loading-bar-fill"></div></div>
+  <div class="loading-text">Initialising your environment...</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-icon">🧠</span>
+  <div class="toast-text" id="toast-text"></div>
+</div>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-container">
+    <div class="auth-logo">LearnSelf<span>.</span>AI</div>
+    <div class="auth-tagline">Every student has a <span>unique mind.</span><br/>We build the system that understands it.</div>
+    <div class="auth-sub">Join India's first personalized learning intelligence platform. Built for students, powered by AI.</div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</div>
+        <div class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</div>
+      </div>
+      <div class="auth-error" id="auth-error"></div>
+      <div class="auth-success" id="auth-success"></div>
+      <!-- Signup fields -->
+      <div id="signup-fields" class="hidden">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" id="signup-name" type="text" placeholder="Your full name"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">You are a...</label>
+          <select class="form-select" id="signup-role">
+            <option value="engineering">Engineering Student</option>
+            <option value="general">Arts / Science / Humanities Student</option>
+            <option value="teacher">Teacher / Faculty</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">College / Institution</label>
+          <input class="form-input" id="signup-college" type="text" placeholder="e.g. Anna University, Chennai"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" id="auth-email" type="email" placeholder="your@email.com"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="auth-password" type="password" placeholder="••••••••"/>
+      </div>
+      <button class="btn-primary" id="auth-submit-btn" onclick="handleAuth()">Sign In →</button>
+      <div class="auth-divider"><div class="auth-divider-line"></div><div class="auth-divider-text">OR</div><div class="auth-divider-line"></div></div>
+      <button class="btn-google" onclick="handleGoogleAuth()">
+        <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Continue with Google
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ONBOARDING -->
+<div id="onboard-screen">
+  <div class="onboard-container">
+    <div class="ob-logo">LearnSelf<span>.</span>AI</div>
+    <div class="onboard-progress" id="ob-progress"></div>
+
+    <div class="ob-step active" id="ob-step-0">
+      <span class="ob-emoji">👋</span>
+      <div class="ob-title">Let's set up your learning environment</div>
+      <div class="ob-sub">2 minutes. Totally personal. This helps us understand how you think — so we never treat you like everyone else.</div>
+      <button class="btn-primary" onclick="obNext()">Get Started →</button>
+    </div>
+
+    <div class="ob-step" id="ob-step-1">
+      <span class="ob-emoji">🎓</span>
+      <div class="ob-title">What are you studying?</div>
+      <div class="ob-sub">We'll load the right curriculum and connect you with the right peers.</div>
+      <div class="ob-options" id="ob-profile-opts">
+        <div class="ob-option selected" onclick="obSelectOpt(this,'eng')">
+          <div class="ob-opt-icon">🧑‍💻</div>
+          <div class="ob-opt-text"><div class="ob-opt-name">Engineering</div><div class="ob-opt-sub">B.E., B.Tech — CS, ECE, Mech, Civil and more</div></div>
+          <div class="ob-check">✓</div>
+        </div>
+        <div class="ob-option" onclick="obSelectOpt(this,'gen')">
+          <div class="ob-opt-icon">👩‍🎨</div>
+          <div class="ob-opt-text"><div class="ob-opt-name">Arts, Science & Humanities</div><div class="ob-opt-sub">Psychology, Commerce, Literature, Design and more</div></div>
+          <div class="ob-check"></div>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="obNext()">Continue →</button>
+    </div>
+
+    <div class="ob-step" id="ob-step-2">
+      <span class="ob-emoji">🏫</span>
+      <div class="ob-title">Which college are you at?</div>
+      <div class="ob-sub">We'll load your exact curriculum — Anna University, Madras University, or any affiliated institution.</div>
+      <div class="form-group"><input class="form-input" id="ob-college" placeholder="e.g. SSN College of Engineering, Chennai" style="margin-bottom:10px"/></div>
+      <div class="form-group"><input class="form-input" id="ob-name" placeholder="Your first name"/></div>
+      <button class="btn-primary" onclick="obNext()" style="margin-top:14px">Continue →</button>
+    </div>
+
+    <div class="ob-step" id="ob-step-3">
+      <span class="ob-emoji">🧠</span>
+      <div class="ob-title">How do you usually learn best?</div>
+      <div class="ob-sub">We'll refine this with real observations. This is just your starting point.</div>
+      <div class="ob-grid">
+        <div class="ob-grid-item selected" onclick="obGridSel(this,'visual')"><div class="ob-grid-icon">🎨</div><div class="ob-grid-name">Visual</div><div class="ob-grid-sub">Diagrams & animations</div></div>
+        <div class="ob-grid-item" onclick="obGridSel(this,'video')"><div class="ob-grid-icon">🎥</div><div class="ob-grid-name">Video</div><div class="ob-grid-sub">Watch & listen</div></div>
+        <div class="ob-grid-item" onclick="obGridSel(this,'interactive')"><div class="ob-grid-icon">⚡</div><div class="ob-grid-name">Interactive</div><div class="ob-grid-sub">Try it yourself</div></div>
+        <div class="ob-grid-item" onclick="obGridSel(this,'reading')"><div class="ob-grid-icon">📖</div><div class="ob-grid-name">Reading</div><div class="ob-grid-sub">Text & explanations</div></div>
+      </div>
+      <button class="btn-primary" onclick="obNext()">Continue →</button>
+    </div>
+
+    <div class="ob-step" id="ob-step-4">
+      <div class="ob-analyzing">
+        <div class="ob-spinner"></div>
+        <div class="ob-analyze-title">Setting up your environment...</div>
+        <div class="ob-analyze-sub">LearnSelf AI is preparing your personalised experience</div>
+        <div class="ob-ai-steps">
+          <div class="ob-ai-step" id="ai-step-1"><div class="ob-ai-step-dot"></div>Loading your curriculum</div>
+          <div class="ob-ai-step" id="ai-step-2"><div class="ob-ai-step-dot"></div>Calibrating your learning preferences</div>
+          <div class="ob-ai-step" id="ai-step-3"><div class="ob-ai-step-dot"></div>Building your initial fingerprint</div>
+          <div class="ob-ai-step" id="ai-step-4"><div class="ob-ai-step-dot"></div>Connecting you to your cohort</div>
+          <div class="ob-ai-step" id="ai-step-5"><div class="ob-ai-step-dot"></div>Personalising your dashboard</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ob-step" id="ob-step-5">
+      <div class="ob-reveal">
+        <div class="ob-reveal-ring" id="ob-reveal-emoji">🧬</div>
+        <div class="ob-reveal-type" id="ob-reveal-type">Visual Systems Thinker</div>
+        <div class="ob-reveal-sub" id="ob-reveal-sub">Based on your profile, we're starting you as a visual learner who thrives on understanding how things connect.</div>
+        <div class="ob-traits" id="ob-traits"></div>
+        <button class="btn-primary" onclick="completeOnboarding()">Enter LearnSelf AI →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app-screen">
+  <!-- Mobile topbar -->
+  <div class="mobile-topbar" id="mobile-topbar">
+    <div class="mob-logo">LearnSelf<span>.</span>AI</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="demo-badge" style="font-size:9px;padding:3px 8px">MVP</div>
+      <div class="mob-menu-btn" onclick="openMobDrawer()">☰</div>
+    </div>
+  </div>
+
+  <!-- Mobile bottom nav -->
+  <div class="mobile-nav" id="mobile-nav">
+    <div class="mob-nav-item active" onclick="mobNav('dashboard',this)"><div class="mob-nav-icon">⬡</div><div class="mob-nav-label">Home</div></div>
+    <div class="mob-nav-item" onclick="mobNav('learning',this)"><div class="mob-nav-icon">📖</div><div class="mob-nav-label">Learn</div></div>
+    <div class="mob-nav-item" onclick="mobNav('fingerprint',this)"><div class="mob-nav-icon">🧬</div><div class="mob-nav-label">Profile</div></div>
+    <div class="mob-nav-item" onclick="mobNav('arena',this)"><div class="mob-nav-icon">⚔️</div><div class="mob-nav-label">Arena</div></div>
+    <div class="mob-nav-item" onclick="mobNav('community',this)"><div class="mob-nav-icon">👥</div><div class="mob-nav-label">Community</div></div>
+    <div class="mob-nav-item" onclick="mobNav('curriculum',this)"><div class="mob-nav-icon">📚</div><div class="mob-nav-label">Curriculum</div></div>
+  </div>
+
+  <!-- Mobile drawer -->
+  <div class="mob-drawer" id="mob-drawer">
+    <div class="mob-drawer-bg" onclick="closeMobDrawer()"></div>
+    <div class="mob-drawer-panel">
+      <div style="padding:18px 16px;border-bottom:1px solid var(--border)">
+        <div class="mob-logo" style="font-size:18px">LearnSelf<span style="color:var(--accent)">.</span>AI</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px" id="mob-user-info">Loading...</div>
+      </div>
+      <div style="padding:12px 10px;flex:1">
+        <div class="nav-section-label">Navigation</div>
+        <div class="nav-item active" onclick="showPage('dashboard');closeMobDrawer()"><div class="nav-icon">⬡</div>Dashboard</div>
+        <div class="nav-item" onclick="showPage('learning');closeMobDrawer()"><div class="nav-icon">📖</div>My Learning</div>
+        <div class="nav-item" onclick="showPage('fingerprint');closeMobDrawer()"><div class="nav-icon">🧬</div>My Fingerprint</div>
+        <div class="nav-item" onclick="showPage('arena');closeMobDrawer()"><div class="nav-icon">⚔️</div>Arena</div>
+        <div class="nav-item" onclick="showPage('community');closeMobDrawer()"><div class="nav-icon">👥</div>Community</div>
+        <div class="nav-item" onclick="showPage('teacher');closeMobDrawer()"><div class="nav-icon">👁️</div>Teacher View</div>
+        <div class="nav-item" onclick="showPage('curriculum');closeMobDrawer()"><div class="nav-icon">📚</div>Curriculum</div>
+      </div>
+      <div style="padding:12px 16px;border-top:1px solid var(--border)">
+        <button class="logout-btn" onclick="handleLogout()">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-layout">
+    <!-- Desktop Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-mark">L</div>
+        <div class="sidebar-logo-text">LearnSelf<span>.</span>AI</div>
+      </div>
+      <div class="sidebar-user">
+        <div class="sidebar-user-name" id="sidebar-user-name">Loading...</div>
+        <div class="sidebar-user-info" id="sidebar-user-info">Loading...</div>
+        <div class="sidebar-badge" id="sidebar-badge">Systems Thinker</div>
+      </div>
+      <div class="sidebar-nav">
+        <div class="nav-section-label">Campus</div>
+        <div class="nav-item active" onclick="showPage('dashboard',this)"><div class="nav-icon">⬡</div>Dashboard</div>
+        <div class="nav-item" onclick="showPage('learning',this)"><div class="nav-icon">📖</div>My Learning<div class="nav-badge" style="background:rgba(232,48,74,0.15);color:var(--accent)">3</div></div>
+        <div class="nav-item" onclick="showPage('fingerprint',this)"><div class="nav-icon">🧬</div>My Fingerprint</div>
+        <div class="nav-section-label">World</div>
+        <div class="nav-item" onclick="showPage('arena',this)"><div class="nav-icon">⚔️</div>Arena<div class="nav-badge" style="background:rgba(0,214,143,0.15);color:var(--green)">2</div></div>
+        <div class="nav-item" onclick="showPage('community',this)"><div class="nav-icon">👥</div>Community</div>
+        <div class="nav-section-label">Institution</div>
+        <div class="nav-item" onclick="showPage('curriculum',this)"><div class="nav-icon">📚</div>Curriculum<div class="nav-badge" style="background:rgba(0,200,232,0.15);color:var(--teal)">New</div></div>
+        <div class="nav-item" onclick="showPage('teacher',this)"><div class="nav-icon">👁️</div>Teacher View</div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="fp-mini-label">Fingerprint</div>
+        <div id="fp-mini-container"></div>
+        <button class="logout-btn" onclick="handleLogout()">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="main-content">
+      <div class="topbar">
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-right">
+          <div class="notif-btn" onclick="showToast('🔔','3 new notifications — Arena match, Peer connection, Fingerprint update.')"><span>🔔</span><div class="notif-badge">3</div></div>
+          <div class="demo-badge">MVP Live</div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD PAGE -->
+      <div class="page active" id="page-dashboard">
+        <div class="dash-greeting">
+          <h1 id="dash-greeting">Good morning! 👋</h1>
+          <p id="dash-sub">Week 7 · Your fingerprint updated last night</p>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card" onclick="showPage('learning')">
+            <div class="stat-val" id="stat-topics">24</div>
+            <div class="stat-label">Topics completed</div>
+            <div class="stat-sub text-green">↑ 8 this week</div>
+          </div>
+          <div class="stat-card" onclick="showPage('fingerprint')">
+            <div class="stat-val">78<span style="font-size:16px;color:var(--muted)">%</span></div>
+            <div class="stat-label">Semester progress</div>
+            <div class="stat-sub text-teal" id="top-format-stat">Visual learner</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="streak-stat">12</div>
+            <div class="stat-label">Day streak</div>
+            <div class="stat-sub text-gold">🔥 Personal best!</div>
+          </div>
+        </div>
+        <div class="insight-banner" onclick="showPage('fingerprint')">
+          <div class="insight-chip">✨ Monthly Insight</div>
+          <div class="insight-text" id="insight-text">You're drawn to systems — how things connect, why they break, how to rebuild them better.</div>
+          <div class="insight-sub-text" id="insight-sub">Based on 7 weeks of observation: you spend 40% more time on architectural problems. Your curiosity isn't just technical — it's about understanding the whole.</div>
+        </div>
+        <div class="section-head">
+          <h2>Continue Learning</h2>
+          <span class="see-all" onclick="showPage('learning')">View all →</span>
+        </div>
+        <div class="topics-grid" id="dash-topics"></div>
+      </div>
+
+      <!-- LEARNING PAGE -->
+      <div class="page" id="page-learning">
+        <div class="learn-header">
+          <div class="learn-breadcrumb">Curriculum <span>›</span> <span id="learn-subject">Data Structures & Algorithms</span></div>
+          <div class="learn-title" id="learn-title">Binary Search Trees</div>
+          <div class="learn-meta-row">
+            <div class="meta-chip active-chip">AI Recommended</div>
+            <div class="meta-chip" id="learn-week">Week 7 · Topic 3 of 5</div>
+          </div>
+        </div>
+        <div class="format-tabs" id="format-tabs"></div>
+        <div class="content-area" id="content-area"></div>
+        <div class="clarity-box">
+          <div class="clarity-q">Did that click for you?</div>
+          <div class="clarity-btns">
+            <button class="clarity-btn cb-yes" onclick="onClarity('yes')">✓ Got it!</button>
+            <button class="clarity-btn cb-sort" onclick="onClarity('sort')">〜 Sort of...</button>
+            <button class="clarity-btn cb-no" onclick="onClarity('no')">✗ Try another way</button>
+          </div>
+        </div>
+        <div class="realworld-box" id="rw-box">
+          <div class="rw-label">🌍 Real World Connection — Always</div>
+          <div class="rw-text" id="rw-text">Binary Search Trees power autocomplete in every search engine — Google, YouTube, Amazon. When you type and results appear instantly, a BST is finding closest matches in milliseconds.</div>
+        </div>
+      </div>
+
+      <!-- FINGERPRINT PAGE -->
+      <div class="page" id="page-fingerprint">
+        <div class="fp-hero">
+          <div class="fp-ring" id="fp-ring">🧬</div>
+          <div class="fp-type" id="fp-type">Visual Systems Thinker</div>
+          <div class="fp-sub" id="fp-sub">Built from 7 weeks of real observation. How you engage with knowledge reveals who you actually are.</div>
+          <div class="fp-month-badge">Month 2 · Fingerprint evolving</div>
+        </div>
+        <div class="fp-bars">
+          <div class="fp-bars-title">How You Learn Best</div>
+          <div id="fp-bars-container"></div>
+        </div>
+        <div class="fp-insights-grid" id="fp-insights-grid"></div>
+        <div class="fp-suggestion">
+          <div class="fp-sug-label">✦ LearnSelf Suggests</div>
+          <div class="fp-sug-text" id="fp-sug-text">You think like a systems architect — not just a coder.</div>
+          <div class="fp-sug-body" id="fp-sug-body">Students with your pattern often discover they're drawn to product engineering, platform design, or research in distributed systems. At Year 2, we suggest exploring one open-source project this semester.</div>
+        </div>
+      </div>
+
+      <!-- ARENA PAGE -->
+      <div class="page" id="page-arena">
+        <div class="dash-greeting">
+          <h1>Arena ⚔️</h1>
+          <p id="arena-sub">2 opportunities matched to your fingerprint. You were invited — not randomly selected.</p>
+        </div>
+        <div id="arena-contests"></div>
+      </div>
+
+      <!-- COMMUNITY PAGE -->
+      <div class="page" id="page-community">
+        <div class="dash-greeting">
+          <h1>Community 👥</h1>
+          <p>Connected by genuine curiosity — not random grouping</p>
+        </div>
+        <div class="section-head"><h2>Interest Communities</h2></div>
+        <div class="comm-grid" id="comm-grid"></div>
+        <div class="section-head" style="margin-top:8px"><h2>Matched Peers</h2><span style="font-size:11px;color:var(--muted)">Fingerprint similarity</span></div>
+        <div id="peers-container"></div>
+      </div>
+
+      <!-- CURRICULUM PAGE -->
+      <div class="page" id="page-curriculum">
+        <div class="dash-greeting">
+          <h1>Curriculum 📚</h1>
+          <p id="curr-sub">B.E. Computer Science · Anna University · Regulation 2021</p>
+        </div>
+        <!-- Semester tabs -->
+        <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:18px;padding-bottom:4px;scrollbar-width:none" id="sem-tabs"></div>
+        <!-- Stats row -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px" id="curr-stats-row"></div>
+        <!-- Subjects -->
+        <div style="display:flex;flex-direction:column;gap:10px" id="curr-subjects"></div>
+        <!-- Upload section -->
+        <div style="margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px">
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--white);margin-bottom:4px">📤 Add Custom Curriculum</div>
+          <div style="font-size:12px;color:var(--muted);font-weight:300;margin-bottom:14px">Add a subject manually to any semester</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+            <div>
+              <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:5px">Subject Name</div>
+              <input id="curr-subject-input" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;color:var(--white);outline:none;font-family:'DM Sans',sans-serif" placeholder="e.g. Data Structures"/>
+            </div>
+            <div>
+              <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:5px">Semester</div>
+              <select id="curr-sem-select" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;color:var(--white);outline:none;appearance:none;font-family:'DM Sans',sans-serif">
+                <option value="1">Semester 1</option><option value="2">Semester 2</option><option value="3">Semester 3</option><option value="4">Semester 4</option>
+                <option value="5">Semester 5</option><option value="6">Semester 6</option><option value="7">Semester 7</option><option value="8">Semester 8</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <div style="font-size:11px;font-weight:600;color:var(--text);margin-bottom:5px">Topics (one per line)</div>
+            <textarea id="curr-topics-input" rows="4" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;color:var(--white);outline:none;resize:vertical;font-family:'DM Sans',sans-serif" placeholder="Arrays and Linked Lists&#10;Stacks and Queues&#10;Trees and Binary Search Trees&#10;Sorting Algorithms"></textarea>
+          </div>
+          <button onclick="addCurrSubject()" style="width:100%;background:var(--accent);color:#fff;border:none;padding:10px;border-radius:var(--radius-sm);font-size:13px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;transition:opacity .2s">+ Add Subject</button>
+        </div>
+      </div>
+
+      <!-- TEACHER PAGE -->
+      <div class="page" id="page-teacher">
+        <div class="dash-greeting">
+          <h1>Institution Dashboard 👁️</h1>
+          <p id="teacher-sub">B.E. Computer Science · Semester 4 · 62 students</p>
+        </div>
+        <div class="teacher-stats">
+          <div class="t-stat"><div class="t-stat-val">89%</div><div class="t-stat-label">Engagement rate</div></div>
+          <div class="t-stat"><div class="t-stat-val">4</div><div class="t-stat-label">Need attention</div></div>
+          <div class="t-stat"><div class="t-stat-val">62</div><div class="t-stat-label">Active this week</div></div>
+        </div>
+        <div class="section-head"><h2>Student Intelligence</h2></div>
+        <div class="student-table" id="student-table"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- AI CHAT FAB -->
+<div class="chat-fab">
+  <div class="chat-window" id="chat-window">
+    <div class="chat-head">
+      <div class="chat-avatar">🧠</div>
+      <div>
+        <div class="chat-head-name">LearnSelf Tutor</div>
+        <div class="chat-head-status">● AI Powered</div>
+      </div>
+      <button class="chat-close" onclick="toggleChat()">✕</button>
+    </div>
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="chat-sugs" id="chat-sugs"></div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chat-input" placeholder="Ask anything..." onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="chat-send" onclick="sendChat()">→</button>
+    </div>
+  </div>
+  <button class="chat-fab-btn" id="chat-fab-btn" onclick="toggleChat()">🧠</button>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// CONFIGURATION — PASTE YOUR KEYS HERE
+// ════════════════════════════════════════
+const CONFIG = {
+  SUPABASE_URL: 'https://alkxhymessoscjcqknla.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_CiG2gfhhvhc9_Tbd7d5P0g_0uWSjkMv',
+  OPENAI_API_KEY: 'demo-mode',
+  APP_NAME: 'LearnSelf AI',
+};
+
+// Supabase client
+let supabaseClient = null;
+let currentUser = null;
+let userProfile = null;
+let chatHistory = [];
+let chatOpen = false;
+let obStep = 0;
+let obProfile = 'eng';
+let obLearningStyle = 'visual';
+let currentPage = 'dashboard';
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+async function init() {
+  // Init Supabase if keys provided
+  if (CONFIG.SUPABASE_URL !== 'https://alkxhymessoscjcqknla.supabase.co') {
+    supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    supabaseClient.auth.onAuthStateChange(handleAuthChange);
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (session) {
+      currentUser = session.user;
+      await loadUserProfile();
+    }
+  }
+
+  // Hide loading after 1.8s
+  setTimeout(() => {
+    document.getElementById('loading-screen').style.display = 'none';
+    if (currentUser && userProfile?.onboarded) {
+      showApp();
+    } else if (currentUser) {
+      showOnboarding();
+    } else {
+      showAuth();
+    }
+  }, 1900);
+}
+
+function handleAuthChange(event, session) {
+  if (event === 'SIGNED_IN' && session) {
+    currentUser = session.user;
+  } else if (event === 'SIGNED_OUT') {
+    currentUser = null;
+    userProfile = null;
+    showAuth();
+  }
+}
+
+async function loadUserProfile() {
+  if (!supabase || !currentUser) return;
+  try {
+    const { data } = await supabaseClient.from('profiles').select('*').eq('id', currentUser.id).single();
+    userProfile = data;
+  } catch(e) {}
+}
+
+// ════════════════════════════════════════
+// SCREEN MANAGEMENT
+// ════════════════════════════════════════
+function showAuth() { document.getElementById('auth-screen').style.display = 'block'; }
+function showOnboarding() { document.getElementById('onboard-screen').style.display = 'block'; renderObProgress(); }
+function showApp() {
+  document.getElementById('app-screen').style.display = 'block';
+  renderApp();
+  initChat();
+  scheduleToasts();
+}
+
+// ════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════
+let authMode = 'login';
+function switchAuthTab(mode) {
+  authMode = mode;
+  document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+  document.getElementById('signup-fields').classList.toggle('hidden', mode === 'login');
+  document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Sign In →' : 'Create Account →';
+  hideAuthMessages();
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg; el.style.display = 'block';
+  document.getElementById('auth-success').style.display = 'none';
+}
+function showAuthSuccess(msg) {
+  const el = document.getElementById('auth-success');
+  el.textContent = msg; el.style.display = 'block';
+  document.getElementById('auth-error').style.display = 'none';
+}
+function hideAuthMessages() {
+  document.getElementById('auth-error').style.display = 'none';
+  document.getElementById('auth-success').style.display = 'none';
+}
+
+async function handleAuth() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const btn = document.getElementById('auth-submit-btn');
+  if (!email || !password) return showAuthError('Please enter your email and password.');
+  btn.disabled = true;
+  btn.textContent = authMode === 'login' ? 'Signing in...' : 'Creating account...';
+  hideAuthMessages();
+
+  if (!supabaseClient) {
+    // Demo mode — no real auth
+    setTimeout(() => {
+      btn.disabled = false;
+      document.getElementById('auth-screen').style.display = 'none';
+      showOnboarding();
+    }, 1000);
+    return;
+  }
+
+  try {
+    if (authMode === 'login') {
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await loadUserProfile();
+      document.getElementById('auth-screen').style.display = 'none';
+      if (userProfile?.onboarded) showApp();
+      else showOnboarding();
+    } else {
+      const name = document.getElementById('signup-name').value;
+      const college = document.getElementById('signup-college').value;
+      const role = document.getElementById('signup-role').value;
+      const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { name, college, role } } });
+      if (error) throw error;
+      if (data.user) {
+        await supabaseClient.from('profiles').upsert({ id: data.user.id, name, college, profile_type: role, onboarded: false });
+      }
+      showAuthSuccess('Account created! Please check your email to verify, then sign in.');
+      switchAuthTab('login');
+    }
+  } catch(err) {
+    showAuthError(err.message || 'Something went wrong. Please try again.');
+  }
+  btn.disabled = false;
+  btn.textContent = authMode === 'login' ? 'Sign In →' : 'Create Account →';
+}
+
+async function handleGoogleAuth() {
+  if (!supabaseClient) {
+    document.getElementById('auth-screen').style.display = 'none';
+    showOnboarding();
+    return;
+  }
+  const { error } = await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+  if (error) showAuthError(error.message);
+}
+
+async function handleLogout() {
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  currentUser = null; userProfile = null;
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'block';
+  showToast('👋', 'Signed out. See you soon!');
+}
+
+// ════════════════════════════════════════
+// ONBOARDING
+// ════════════════════════════════════════
+const OB_STEPS = 6;
+function renderObProgress() {
+  const el = document.getElementById('ob-progress');
+  el.innerHTML = Array.from({length: OB_STEPS}, (_,i) =>
+    `<div class="ob-dot ${i < obStep ? 'done' : i === obStep ? 'active' : ''}"></div>`).join('');
+}
+
+function obNext() {
+  document.getElementById(`ob-step-${obStep}`).classList.remove('active');
+  obStep++;
+  renderObProgress();
+  const stepEl = document.getElementById(`ob-step-${obStep}`);
+  if (stepEl) stepEl.classList.add('active');
+  if (obStep === 4) runObAnalyzing();
+}
+
+function obSelectOpt(el, profile) {
+  obProfile = profile;
+  document.querySelectorAll('#ob-profile-opts .ob-option').forEach(o => {
+    o.classList.toggle('selected', o === el);
+    o.querySelector('.ob-check').textContent = o === el ? '✓' : '';
+  });
+}
+
+function obGridSel(el, style) {
+  obLearningStyle = style;
+  document.querySelectorAll('.ob-grid-item').forEach(i => i.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function runObAnalyzing() {
+  ['ai-step-1','ai-step-2','ai-step-3','ai-step-4','ai-step-5'].forEach((id,i) => {
+    setTimeout(() => document.getElementById(id)?.classList.add('done'), 600 + i * 700);
+  });
+  setTimeout(() => {
+    const name = document.getElementById('ob-name')?.value || 'there';
+    const isEng = obProfile === 'eng';
+    document.getElementById('ob-reveal-emoji').textContent = isEng ? '🧬' : '🌱';
+    document.getElementById('ob-reveal-type').textContent = isEng ? 'Visual Systems Thinker' : 'Narrative Intelligence';
+    document.getElementById('ob-reveal-sub').textContent = isEng
+      ? `Welcome${name !== 'there' ? ', '+name : ''}! You build mental models before memorising facts. We'll lead with visuals — always.`
+      : `Welcome${name !== 'there' ? ', '+name : ''}! You learn through meaning and story. We'll lead with narrative — always.`;
+    document.getElementById('ob-traits').innerHTML = isEng
+      ? '<div class="ob-trait">🎨 Visual First</div><div class="ob-trait">🔗 Systems Thinker</div><div class="ob-trait">⚡ Application Driven</div>'
+      : '<div class="ob-trait">📖 Story-Based</div><div class="ob-trait">🌐 Meaning Maker</div><div class="ob-trait">💬 Human-Centred</div>';
+    obStep = 4; obNext();
+  }, 4500);
+}
+
+async function completeOnboarding() {
+  if (supabaseClient && currentUser) {
+    const college = document.getElementById('ob-college')?.value || '';
+    const name = document.getElementById('ob-name')?.value || '';
+    await supabaseClient.from('profiles').upsert({
+      id: currentUser.id, name, college,
+      profile_type: obProfile, learning_style: obLearningStyle, onboarded: true
+    });
+    await supabaseClient.from('fingerprints').upsert({
+      user_id: currentUser.id,
+      visual_score: obLearningStyle === 'visual' ? 70 : 50,
+      story_score: obProfile === 'gen' ? 70 : 40,
+      practical_score: obLearningStyle === 'interactive' ? 70 : 50,
+      learning_type: obProfile === 'eng' ? 'Visual Systems Thinker' : 'Narrative Intelligence',
+    });
+  }
+  document.getElementById('onboard-screen').style.display = 'none';
+  showApp();
+}
+
+// ════════════════════════════════════════
+// APP DATA
+// ════════════════════════════════════════
+const DATA = {
+  eng: {
+    greeting: 'Good morning', badge: 'Systems Thinker',
+    info: 'B.E. Computer Science · Year 2',
+    insightText: 'You\'re drawn to systems — how things connect, why they break, how they can be rebuilt better.',
+    insightSub: 'Based on 7 weeks of observation: you spend 40% more time on architectural problems than average.',
+    topFormat: 'Visual learner',
+    topics: [
+      {tag:'Data Structures',name:'Binary Search Trees',desc:'Self-balancing trees, AVL rotations, and real-world search applications.',color:'tc-accent',tagColor:'var(--accent)',progress:65},
+      {tag:'Networks',name:'TCP/IP Protocol Stack',desc:'How data travels from your phone to a server 10,000 km away.',color:'tc-teal',tagColor:'var(--teal)',progress:40},
+      {tag:'OS Concepts',name:'Process Scheduling',desc:'How your computer juggles 200 programs without breaking a sweat.',color:'tc-gold',tagColor:'var(--gold)',progress:20},
+      {tag:'DBMS',name:'Indexing & Query Optimisation',desc:'The difference between a 2ms and a 2-minute query.',color:'tc-green',tagColor:'var(--green)',progress:0},
+    ],
+    subject:'Data Structures & Algorithms', topic:'Binary Search Trees', week:'Week 7 · Topic 3 of 5',
+    formats:[
+      {icon:'🎨',label:'Visual',rec:true},{icon:'⚡',label:'Interactive',rec:false},
+      {icon:'🎥',label:'Video',rec:false},{icon:'🌍',label:'Real World',rec:false},{icon:'📖',label:'Text',rec:false},
+    ],
+    fpType:'Visual Systems Thinker', fpSub:'Built from 7 weeks of real observation.',
+    fpBars:[
+      {label:'Visual Learning',val:87,color:'var(--accent)'},
+      {label:'Real-World Links',val:79,color:'var(--gold)'},
+      {label:'Problem Solving',val:72,color:'var(--teal)'},
+      {label:'Conceptual Depth',val:68,color:'var(--green)'},
+      {label:'Audio Listening',val:34,color:'var(--purple)'},
+    ],
+    fpInsights:[
+      {icon:'🔍',title:'Deep Curiosity',text:'You revisit concepts 3× more than average — that\'s intellectual depth, not struggle.'},
+      {icon:'⏱️',title:'Peak Hours',text:'You\'re sharpest 9–11am and 8–10pm. Your focus slows 40% in the afternoon.'},
+      {icon:'🏗️',title:'Systems Thinker',text:'Every concept, you immediately look for how it connects to something else.'},
+      {icon:'🎯',title:'Application-First',text:'You engage 2× longer with real-world examples. Theory alone doesn\'t hold you.'},
+    ],
+    fpSugText:'You think like a systems architect — not just a coder.',
+    fpSugBody:'Students with your pattern often discover they\'re drawn to product engineering, platform design, or research in distributed systems.',
+    realWorld:'Binary Search Trees power autocomplete in every search engine — Google, YouTube, Amazon. When you type and results appear instantly, a BST finds closest matches in milliseconds.',
+    contests:[
+      {logo:'🟠',org:'Zoho Corporation',type:'Product Company',match:'94% match',title:'Design a Scalable API Gateway for 1M Requests/Day',desc:'Build a working prototype of an API gateway handling rate limiting, authentication, and routing. Real problem, real eval.',tags:['Systems Design','APIs','Scalability'],meta:'Prize: ₹50,000 + Internship · 21 days'},
+      {logo:'🔬',org:'IIT Madras Research Lab',type:'Research Institution',match:'88% match',title:'Open Source Contribution: Distributed Systems Library',desc:'Contribute meaningful code to an active research project in distributed computing. IIT professor mentorship included.',tags:['Open Source','Research','Distributed'],meta:'Duration: 8 weeks · Rolling'},
+    ],
+    communities:[
+      {icon:'🏗️',bg:'rgba(232,48,74,0.12)',name:'Systems & Architecture',members:'128 members'},
+      {icon:'🤖',bg:'rgba(139,92,246,0.12)',name:'AI & ML Explorers',members:'94 members'},
+      {icon:'🌐',bg:'rgba(0,200,232,0.12)',name:'Open Source Builders',members:'67 members'},
+      {icon:'🚀',bg:'rgba(245,166,35,0.12)',name:'Tech Founders Circle',members:'42 members'},
+    ],
+    peers:[
+      {avatar:'👩‍💻',name:'Priya Raman',info:'B.E. CSE · SSN College · Year 2',match:91,matchColor:'var(--green)'},
+      {avatar:'🧑‍🔬',name:'Karthik S',info:'B.E. CSE · CEG · Year 3',match:84,matchColor:'var(--teal)'},
+      {avatar:'👨‍💻',name:'Rahul M',info:'B.E. ECE · PSG Tech · Year 2',match:78,matchColor:'var(--gold)'},
+    ],
+    students:[
+      {name:'Arjun K',roll:'20CS001',prog:78,style:'Visual',styleColor:'rgba(232,48,74,0.12)',styleText:'var(--accent)',alert:'var(--green)'},
+      {name:'Priya R',roll:'20CS002',prog:65,style:'Story',styleColor:'rgba(0,200,232,0.12)',styleText:'var(--teal)',alert:'var(--green)'},
+      {name:'Karthik S',roll:'20CS003',prog:43,style:'Interactive',styleColor:'rgba(245,166,35,0.12)',styleText:'var(--gold)',alert:'var(--gold)'},
+      {name:'Divya M',roll:'20CS004',prog:31,style:'Audio',styleColor:'rgba(139,92,246,0.12)',styleText:'var(--purple)',alert:'var(--accent)'},
+      {name:'Rahul V',roll:'20CS005',prog:88,style:'Real-World',styleColor:'rgba(0,214,143,0.12)',styleText:'var(--green)',alert:'var(--green)'},
+    ],
+    chatSystem:'You are LearnSelf AI Tutor. Help Arjun, a B.E. Computer Science Year 2 student. They learn best through visual explanations and real-world applications. Current topic: Binary Search Trees. Be concise, clear, encouraging. Max 3 sentences. Never use bullet points.',
+    chatSugs:['Explain Binary Search Trees','Why O(log n)?','Real-world example?','Difference from linked lists?'],
+  },
+  gen: {
+    greeting: 'Good morning', badge: 'Narrative Intelligence',
+    info: 'B.A. Psychology · Year 2',
+    insightText: 'You learn through meaning — you need to know why something matters before absorbing how it works.',
+    insightSub: '6 weeks of observation show you engage 55% longer when content is connected to human stories.',
+    topFormat: 'Story-based learner',
+    topics: [
+      {tag:'Social Psychology',name:'Cognitive Dissonance',desc:'Why people hold contradictory beliefs and how they rationalise them.',color:'tc-teal',tagColor:'var(--teal)',progress:80},
+      {tag:'Research Methods',name:'Qualitative Analysis',desc:'How to find truth in messy human experiences, not just numbers.',color:'tc-accent',tagColor:'var(--accent)',progress:55},
+      {tag:'Neuroscience',name:'Memory & Recall',desc:'Why you remember some things forever and forget others instantly.',color:'tc-gold',tagColor:'var(--gold)',progress:30},
+      {tag:'Behavioural Econ',name:'Nudge Theory',desc:'The invisible forces that shape every decision you make every day.',color:'tc-green',tagColor:'var(--green)',progress:0},
+    ],
+    subject:'Social Psychology', topic:'Cognitive Dissonance', week:'Week 6 · Topic 2 of 4',
+    formats:[
+      {icon:'📖',label:'Story-Based',rec:true},{icon:'🎥',label:'Video',rec:false},
+      {icon:'🌍',label:'Real World',rec:false},{icon:'🎨',label:'Visual',rec:false},{icon:'⚡',label:'Interactive',rec:false},
+    ],
+    fpType:'Narrative Intelligence', fpSub:'Built from 6 weeks of real observation.',
+    fpBars:[
+      {label:'Story & Narrative',val:91,color:'var(--teal)'},
+      {label:'Human Connection',val:83,color:'var(--green)'},
+      {label:'Real-World Impact',val:77,color:'var(--gold)'},
+      {label:'Conceptual Depth',val:70,color:'var(--accent)'},
+      {label:'Data & Numbers',val:42,color:'var(--purple)'},
+    ],
+    fpInsights:[
+      {icon:'📚',title:'Narrative Intelligence',text:'You absorb concepts 3× faster through stories. Your brain finds meaning before facts.'},
+      {icon:'🌐',title:'Systemic Empathy',text:'You naturally connect individual behaviours to larger social systems.'},
+      {icon:'🔄',title:'Deep Reflection',text:'You return to concepts days later to connect them with new experiences.'},
+      {icon:'✍️',title:'Expressive Clarity',text:'Your questions show a strong ability to articulate complex emotions and group dynamics.'},
+    ],
+    fpSugText:'You don\'t just understand people — you help systems understand people too.',
+    fpSugBody:'Students with your fingerprint often thrive in UX research, behavioural design, social entrepreneurship, or community psychology.',
+    realWorld:'Cognitive dissonance explains why smokers justify their habit, why voters support contradictory policies, and why we stay in bad situations too long. Every therapist, marketer, and policy designer works with this daily.',
+    contests:[
+      {logo:'💛',org:'Nudge Foundation',type:'NGO · Social Impact',match:'91% match',title:'Design a Behaviour Change Programme for First-Gen Students',desc:'Create an evidence-based programme to help first-generation students overcome imposter syndrome. Real students, real impact.',tags:['Behavioural Design','Psychology','Social Impact'],meta:'Grant: ₹25,000 · 30 days'},
+      {logo:'📚',org:'Pratham Education',type:'Education NGO',match:'85% match',title:'Community Learning Research — Rural Tamil Nadu',desc:'Help understand how learning happens in low-resource communities. Qualitative research with real families.',tags:['Research','Education','Community'],meta:'Duration: 6 weeks · Fellowship'},
+    ],
+    communities:[
+      {icon:'🧠',bg:'rgba(0,200,232,0.12)',name:'Behavioural Science Circle',members:'86 members'},
+      {icon:'🌍',bg:'rgba(0,214,143,0.12)',name:'Social Impact Lab',members:'71 members'},
+      {icon:'✍️',bg:'rgba(245,166,35,0.12)',name:'Research & Writing',members:'55 members'},
+      {icon:'🎨',bg:'rgba(139,92,246,0.12)',name:'Design Thinkers',members:'48 members'},
+    ],
+    peers:[
+      {avatar:'👩‍🔬',name:'Ananya K',info:'B.A. Psychology · Stella Maris · Year 2',match:93,matchColor:'var(--green)'},
+      {avatar:'🧑‍🎨',name:'Deepak N',info:'B.A. Sociology · Loyola · Year 3',match:82,matchColor:'var(--teal)'},
+      {avatar:'👩‍🎓',name:'Lakshmi V',info:'B.A. English · WCC · Year 2',match:76,matchColor:'var(--gold)'},
+    ],
+    students:[
+      {name:'Meera S',roll:'21PSY001',prog:80,style:'Story',styleColor:'rgba(0,200,232,0.12)',styleText:'var(--teal)',alert:'var(--green)'},
+      {name:'Ananya R',roll:'21PSY002',prog:62,style:'Visual',styleColor:'rgba(232,48,74,0.12)',styleText:'var(--accent)',alert:'var(--green)'},
+      {name:'Deepak N',roll:'21PSY003',prog:49,style:'Audio',styleColor:'rgba(139,92,246,0.12)',styleText:'var(--purple)',alert:'var(--gold)'},
+      {name:'Lakshmi P',roll:'21PSY004',prog:28,style:'Real-World',styleColor:'rgba(0,214,143,0.12)',styleText:'var(--green)',alert:'var(--accent)'},
+      {name:'Vijay S',roll:'21PSY005',prog:91,style:'Interactive',styleColor:'rgba(245,166,35,0.12)',styleText:'var(--gold)',alert:'var(--green)'},
+    ],
+    chatSystem:'You are LearnSelf AI Tutor. Help Meera, a B.A. Psychology Year 2 student. They learn best through narrative and story-based explanations with human-centred examples. Current topic: Cognitive Dissonance. Be concise, warm, encouraging. Max 3 sentences.',
+    chatSugs:['Explain cognitive dissonance','Real-world example?','How does this affect decisions?','Festinger\'s research?'],
+  }
+};
+
+let activeProfile = 'eng';
+
+// ════════════════════════════════════════
+// RENDER APP
+// ════════════════════════════════════════
+function renderApp() {
+  // Determine profile from onboarding or default
+  activeProfile = obProfile || 'eng';
+  const d = DATA[activeProfile];
+
+  // Sidebar
+  document.getElementById('sidebar-user-name').textContent = document.getElementById('ob-name')?.value || (currentUser?.email?.split('@')[0] || 'Student');
+  document.getElementById('sidebar-user-info').textContent = d.info;
+  document.getElementById('sidebar-badge').textContent = d.badge;
+  document.getElementById('mob-user-info').textContent = d.info;
+
+  // Dashboard
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const name = document.getElementById('ob-name')?.value || '';
+  document.getElementById('dash-greeting').textContent = `${greet}${name ? ', '+name : ''}! 👋`;
+  document.getElementById('dash-sub').textContent = 'Week 7 · Your fingerprint updated last night with 3 new insights';
+  document.getElementById('insight-text').textContent = d.insightText;
+  document.getElementById('insight-sub').textContent = d.insightSub;
+  document.getElementById('top-format-stat').textContent = d.topFormat;
+
+  // Topics
+  document.getElementById('dash-topics').innerHTML = d.topics.map(t => `
+    <div class="topic-card ${t.color}" onclick="showPage('learning')">
+      <div class="topic-tag" style="color:${t.tagColor}">${t.tag}</div>
+      <div class="topic-name">${t.name}</div>
+      <div class="topic-desc">${t.desc}</div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${t.progress}%;background:${t.tagColor}"></div></div>
+      <div class="prog-label">${t.progress === 0 ? 'Not started' : t.progress + '% complete'}</div>
+    </div>`).join('');
+
+  // Learning page
+  document.getElementById('learn-subject').textContent = d.subject;
+  document.getElementById('learn-title').textContent = d.topic;
+  document.getElementById('learn-week').textContent = d.week;
+  document.getElementById('rw-text').textContent = d.realWorld;
+  renderFormatTabs(d);
+  showContent(0, d);
+
+  // Fingerprint
+  document.getElementById('fp-type').textContent = d.fpType;
+  document.getElementById('fp-sub').textContent = d.fpSub;
+  document.getElementById('fp-sug-text').textContent = d.fpSugText;
+  document.getElementById('fp-sug-body').textContent = d.fpSugBody;
+  renderFpBars(d);
+  renderFpInsights(d);
+  renderFpMini(d);
+
+  // Arena
+  document.getElementById('arena-sub').textContent = `2 opportunities matched to your fingerprint. You were invited — not randomly selected.`;
+  document.getElementById('arena-contests').innerHTML = d.contests.map((c,i) => `
+    <div class="contest-card">
+      <div class="cc-top">
+        <div class="cc-org"><div class="cc-logo">${c.logo}</div><div><div class="cc-org-name">${c.org}</div><div class="cc-org-type">${c.type}</div></div></div>
+        <div class="cc-match">${c.match}</div>
+      </div>
+      <div class="cc-title">${c.title}</div>
+      <div class="cc-desc">${c.desc}</div>
+      <div class="cc-tags">${c.tags.map(t=>`<div class="cc-tag">${t}</div>`).join('')}</div>
+      <div class="cc-footer">
+        <div class="cc-meta">${c.meta}</div>
+        <button class="cc-apply" id="apply-btn-${i}" onclick="applyContest(this,'${c.org}')">Apply Now</button>
+      </div>
+    </div>`).join('');
+
+  // Community
+  document.getElementById('comm-grid').innerHTML = d.communities.map(c => `
+    <div class="comm-card">
+      <div class="comm-icon" style="background:${c.bg}">${c.icon}</div>
+      <div class="comm-name">${c.name}</div>
+      <div class="comm-members">${c.members}</div>
+      <button class="comm-join" onclick="joinComm(this,'${c.name}')">Join Community</button>
+    </div>`).join('');
+  document.getElementById('peers-container').innerHTML = d.peers.map(p => `
+    <div class="peer-card">
+      <div class="peer-avatar">${p.avatar}</div>
+      <div style="flex:1">
+        <div class="peer-name">${p.name}</div>
+        <div class="peer-info">${p.info}</div>
+        <div class="peer-match" style="color:${p.matchColor}">↑ ${p.match}% fingerprint match</div>
+      </div>
+      <div class="peer-actions">
+        <button class="peer-btn connect" onclick="connectPeer(this,'${p.name}')">Connect</button>
+      </div>
+    </div>`).join('');
+
+  // Teacher
+  document.getElementById('student-table').innerHTML = `
+    <div class="st-header"><div>Student</div><div>Progress</div><div>Style</div><div>Alert</div></div>` +
+    d.students.map(s => `
+    <div class="st-row">
+      <div><div class="st-name">${s.name}</div><div class="st-sub">${s.roll}</div></div>
+      <div><div style="display:flex;align-items:center;gap:6px"><div class="st-prog-track"><div class="st-prog-fill" style="width:${s.prog}%;background:${s.prog>70?'var(--green)':s.prog>40?'var(--gold)':'var(--accent)'}"></div></div><div class="st-prog-val">${s.prog}%</div></div></div>
+      <div><div class="style-pill" style="background:${s.styleColor};color:${s.styleText}">${s.style}</div></div>
+      <div><div class="alert-dot" style="background:${s.alert}"></div></div>
+    </div>`).join('');
+}
+
+function renderFormatTabs(d, activeIdx = 0) {
+  document.getElementById('format-tabs').innerHTML = d.formats.map((f,i) => `
+    <div class="fmt-tab ${i===activeIdx?'active':''}" onclick="showContent(${i},DATA['${activeProfile}'])">
+      <span>${f.icon}</span> ${f.label}
+      ${f.rec ? `<span class="ai-rec-tag">AI Pick</span>` : ''}
+    </div>`).join('');
+}
+
+function showContent(idx, d) {
+  // Update tab active state
+  document.querySelectorAll('.fmt-tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  const f = d.formats[idx];
+  const area = document.getElementById('content-area');
+  const isEng = activeProfile === 'eng';
+
+  if (f.label === 'Visual' || f.label === 'Story-Based') {
+    area.innerHTML = `<div class="content-visual">
+      <span class="big-icon">${isEng ? '🌳' : '🧩'}</span>
+      <h3>${d.topic}</h3>
+      <p>${isEng
+        ? 'A Binary Search Tree organises data so every left child is smaller and every right child is larger. This single rule enables lightning-fast search, insert, and delete — all in O(log n) time.'
+        : 'Cognitive Dissonance occurs when we hold two conflicting beliefs simultaneously. The mental discomfort drives us to change one belief, add new beliefs, or reduce the importance of the conflict.'
+      }</p>
+      <div class="formula">${isEng ? 'left &lt; <span>root</span> &lt; right' : 'Belief A ≠ Belief B → <span>Discomfort</span> → Resolution'}</div>
+    </div>`;
+  } else if (f.label === 'Real World') {
+    area.innerHTML = `<div class="content-visual">
+      <span class="big-icon">🌍</span>
+      <h3>Where You've Already Seen This</h3>
+      <p>${d.realWorld}</p>
+    </div>`;
+  } else if (f.label === 'Interactive') {
+    area.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">
+      ${(isEng ? [
+        ['01','var(--accent)','Insert a node','Start at root. Compare value — go left if smaller, right if larger. Place where you find empty.'],
+        ['02','var(--gold)','Search for a value','Same logic — compare at each node. Equal = found! Average time: O(log n).'],
+        ['03','var(--teal)','Delete a node','Three cases: leaf, one child, two children. Two-child uses inorder successor.'],
+      ] : [
+        ['01','var(--teal)','Conflicting Beliefs Emerge','Two thoughts that cannot both be true create psychological tension in the mind.'],
+        ['02','var(--gold)','Discomfort Motivates Change','The brain hates inconsistency and drives you to resolve the conflict.'],
+        ['03','var(--accent)','Resolution Strategies','Change one belief, add a reconciling belief, or decide the conflict doesn\'t matter.'],
+      ]).map(([n,c,h,p])=>`<div style="display:flex;gap:12px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm)"><div style="width:28px;height:28px;border-radius:7px;background:${c};display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:11px;color:#fff;flex-shrink:0">${n}</div><div><div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--white);margin-bottom:3px">${h}</div><div style="font-size:12px;color:var(--muted);font-weight:300;line-height:1.5">${p}</div></div></div>`).join('')}
+    </div>`;
+  } else {
+    area.innerHTML = `<div><div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--white);margin-bottom:10px">${d.topic}</div><p style="font-size:13px;color:var(--muted);line-height:1.8;font-weight:300">${isEng
+      ? 'A Binary Search Tree (BST) is a rooted binary tree data structure where for any given node, all values in the left subtree are less than the node\'s value, and all values in the right subtree are greater. This property enables efficient search, insertion, and deletion in O(log n) average time.'
+      : 'Cognitive dissonance is a psychological phenomenon first described by Leon Festinger in 1957. It refers to the mental discomfort experienced when holding two or more contradictory beliefs simultaneously, motivating attitude or behaviour change to restore consistency.'
+    }</p></div>`;
+  }
+  document.getElementById('rw-box').style.display = f.label === 'Real World' ? 'none' : 'block';
+}
+
+function renderFpBars(d) {
+  document.getElementById('fp-bars-container').innerHTML = d.fpBars.map(b => `
+    <div class="fp-bar-row">
+      <div class="fp-bar-label">${b.label}</div>
+      <div class="fp-bar-track"><div class="fp-bar-fill" style="width:0%;background:${b.color}" data-target="${b.val}%"></div></div>
+      <div class="fp-bar-val">${b.val}%</div>
+    </div>`).join('');
+  setTimeout(() => document.querySelectorAll('.fp-bar-fill').forEach(el => { el.style.width = el.dataset.target; }), 200);
+}
+
+function renderFpInsights(d) {
+  document.getElementById('fp-insights-grid').innerHTML = d.fpInsights.map(i => `
+    <div class="fp-insight-card">
+      <div class="fp-insight-icon">${i.icon}</div>
+      <div class="fp-insight-title">${i.title}</div>
+      <div class="fp-insight-text">${i.text}</div>
+    </div>`).join('');
+}
+
+function renderFpMini(d) {
+  document.getElementById('fp-mini-container').innerHTML = d.fpBars.slice(0,4).map(b => `
+    <div class="fp-mini-bar">
+      <div class="fp-mini-label2">${b.label.split(' ')[0]}</div>
+      <div class="fp-mini-track"><div class="fp-mini-fill" style="width:${b.val}%;background:${b.color}"></div></div>
+      <div class="fp-mini-val">${b.val}%</div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════
+function showPage(pageId, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const page = document.getElementById('page-' + pageId);
+  if (page) page.classList.add('active');
+  if (navEl) navEl.classList.add('active');
+  const titles = {dashboard:'Dashboard',learning:'My Learning',fingerprint:'My Fingerprint',arena:'Arena ⚔️',community:'Community',teacher:'Institution Dashboard'};
+  const titleEl = document.getElementById('topbar-title');
+  if (titleEl) titleEl.textContent = titles[pageId] || '';
+  currentPage = pageId;
+  if (pageId === 'fingerprint') setTimeout(() => document.querySelectorAll('.fp-bar-fill').forEach(el => { el.style.width = el.dataset.target; }), 100);
+}
+
+function mobNav(pageId, el) {
+  showPage(pageId, null);
+  document.querySelectorAll('.mob-nav-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function openMobDrawer() { document.getElementById('mob-drawer').classList.add('open'); }
+function closeMobDrawer() { document.getElementById('mob-drawer').classList.remove('open'); }
+
+// ════════════════════════════════════════
+// INTERACTIONS
+// ════════════════════════════════════════
+function onClarity(type) {
+  const msgs = {yes:['🎯','Great! Fingerprint updated.'],sort:['↻','Trying a different angle...'],no:['🔄','Switching to another format...']};
+  const [icon, text] = msgs[type];
+  showToast(icon, text);
+  if (type !== 'yes') setTimeout(() => showContent(type === 'sort' ? 2 : 3, DATA[activeProfile]), 600);
+  if (supabaseClient && currentUser) {
+    supabaseClient.from('sessions').insert({ user_id: currentUser.id, topic: DATA[activeProfile].topic, clarity_response: type, format_used: 'visual', duration_s: 120 }).then(() => {});
+  }
+}
+
+function applyContest(btn, org) {
+  btn.textContent = '✓ Applied!';
+  btn.classList.add('applied');
+  showToast('🎯', `Application sent to ${org}! They'll review your fingerprint match.`);
+}
+
+function joinComm(btn, name) {
+  btn.classList.toggle('joined');
+  btn.textContent = btn.classList.contains('joined') ? '✓ Joined' : 'Join Community';
+  if (btn.classList.contains('joined')) showToast('👥', `Joined "${name}"!`);
+}
+
+function connectPeer(btn, name) {
+  btn.className = 'peer-btn connected';
+  btn.textContent = '✓ Connected';
+  showToast('🤝', `Connection request sent to ${name}!`);
+}
+
+// ════════════════════════════════════════
+// AI CHAT TUTOR
+// ════════════════════════════════════════
+function initChat() {
+  chatHistory = [];
+  const msgs = document.getElementById('chat-messages');
+  if (msgs) msgs.innerHTML = '';
+  addAIMsg('Hi! I\'m your LearnSelf AI Tutor 🧠 What would you like to understand better?');
+  renderChatSugs();
+}
+
+function renderChatSugs() {
+  const sugs = document.getElementById('chat-sugs');
+  if (!sugs) return;
+  const d = DATA[activeProfile];
+  sugs.innerHTML = d.chatSugs.map(s => `<div class="chat-sug" onclick="sendMsg('${s}')">${s}</div>`).join('');
+}
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  const win = document.getElementById('chat-window');
+  const btn = document.getElementById('chat-fab-btn');
+  if (win) win.classList.toggle('open', chatOpen);
+  if (btn) btn.textContent = chatOpen ? '✕' : '🧠';
+}
+
+function timeStr() {
+  const n = new Date();
+  return `${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`;
+}
+
+function addAIMsg(text) {
+  const msgs = document.getElementById('chat-messages');
+  if (!msgs) return;
+  const d = document.createElement('div');
+  d.className = 'chat-msg ai';
+  d.innerHTML = `<div class="chat-bubble">${text}</div><div class="chat-time">${timeStr()}</div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addUserMsg(text) {
+  const msgs = document.getElementById('chat-messages');
+  if (!msgs) return;
+  const d = document.createElement('div');
+  d.className = 'chat-msg user';
+  d.innerHTML = `<div class="chat-bubble">${text}</div><div class="chat-time">${timeStr()}</div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chat-messages');
+  if (!msgs) return;
+  const d = document.createElement('div');
+  d.className = 'chat-msg ai'; d.id = 'typing';
+  d.innerHTML = `<div class="chat-typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() { document.getElementById('typing')?.remove(); }
+
+async function sendChat() {
+  const inp = document.getElementById('chat-input');
+  if (!inp) return;
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  sendMsg(text);
+}
+
+async function sendMsg(text) {
+  document.getElementById('chat-sugs').innerHTML = '';
+  addUserMsg(text);
+  chatHistory.push({ role: 'user', content: text });
+  showTyping();
+
+  if (supabaseClient && currentUser) {
+    supabaseClient.from('chat_messages').insert({ user_id: currentUser.id, role: 'user', content: text, topic: DATA[activeProfile].topic }).then(() => {});
+  }
+
+  const fallbacks = {
+    eng: [
+      'A Binary Search Tree works like a decision tree — at each node, you ask "smaller or larger?" and go left or right. This halves your search space every time, giving O(log n) speed.',
+      'The structure itself encodes the sorting — you never need to sort separately if you insert correctly from the start.',
+      'Real engineers use BSTs in database indexing, autocomplete, and any system needing fast ordered lookup.',
+    ],
+    gen: [
+      'Cognitive dissonance is that uncomfortable feeling when two of your beliefs contradict each other. The brain hates inconsistency and drives you to resolve it.',
+      'Festinger discovered this in the 1950s when cult members kept believing after their predictions failed — they rationalised instead of updating beliefs.',
+      'You see this everywhere: voters supporting contradictory policies, people staying in bad situations too long, justifying purchases they know were unwise.',
+    ]
+  };
+
+  try {
+    if (CONFIG.OPENAI_API_KEY === 'demo-mode') throw new Error('demo');
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CONFIG.OPENAI_API_KEY}` },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        max_tokens: 150,
+        messages: [{ role: 'system', content: DATA[activeProfile].chatSystem }, ...chatHistory]
+      })
+    });
+    const data = await res.json();
+    const reply = data.choices?.[0]?.message?.content || fallbacks[activeProfile][0];
+    chatHistory.push({ role: 'assistant', content: reply });
+    removeTyping(); addAIMsg(reply);
+    if (supabaseClient && currentUser) {
+      supabaseClient.from('chat_messages').insert({ user_id: currentUser.id, role: 'assistant', content: reply, topic: DATA[activeProfile].topic }).then(() => {});
+    }
+  } catch {
+    const fb = fallbacks[activeProfile];
+    const reply = fb[Math.floor(Math.random() * fb.length)];
+    chatHistory.push({ role: 'assistant', content: reply });
+    removeTyping(); addAIMsg(reply);
+  }
+}
+
+// ════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════
+let toastTimer;
+function showToast(icon, text) {
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-text').innerHTML = `<strong>LearnSelf AI</strong><br/>${text}`;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function scheduleToasts() {
+  const toasts = [
+    [5000,'🔥','Your learning streak is active — keep going!'],
+    [15000,'🧬','Fingerprint insight: You engage 40% deeper in morning sessions.'],
+    [28000,'⚔️','Arena: 2 new challenges matched to your fingerprint this week.'],
+    [42000,'🌟','A mentor in your field has 1 slot open. Check Community.'],
+  ];
+  toasts.forEach(([d,i,t]) => setTimeout(() => showToast(i,t), d));
+}
+
+// ════════════════════════════════════════
+// CURRICULUM MODULE
+// ════════════════════════════════════════
+let curriculumData = {};
+let activeCurrSem = 1;
+const semColors2 = ['#E8304A','#F5A623','#00C8E8','#00D68F','#9B6DFF','#E8304A','#F5A623','#00C8E8'];
+const subjectIconMap = {'Mathematics':'📐','Physics':'⚛️','Chemistry':'🧪','Python':'🐍','Programming':'💻','Data Structures':'🌳','Networks':'🌐','Operating':'⚙️','Database':'🗄️','Algorithm':'🔍','Compiler':'⚡','Security':'🔐','AI':'🤖','Machine':'🧠','Cloud':'☁️','IoT':'📡','Mobile':'📱','Web':'🌍','Ethics':'⚖️','default':'📚'};
+function getCurrIcon(n){for(const[k,v] of Object.entries(subjectIconMap))if(n.toLowerCase().includes(k.toLowerCase()))return v;return subjectIconMap.default;}
+
+async function loadCurriculumData(){
+  if(!supabaseClient){curriculumData=getCurriculumDemo();return;}
+  try{
+    const{data,error}=await supabaseClient.from('curriculum').select('*').eq('institution','Anna University').eq('department','Computer Science and Engineering').order('semester');
+    if(error)throw error;
+    curriculumData={};
+    data.forEach(r=>{if(!curriculumData[r.semester])curriculumData[r.semester]=[];curriculumData[r.semester].push(r);});
+  }catch(e){curriculumData=getCurriculumDemo();}
+}
+
+function renderCurriculumPage(){renderSemTabs2();showCurrSem(activeCurrSem);}
+
+function renderSemTabs2(){
+  const el=document.getElementById('sem-tabs');
+  if(!el)return;
+  el.innerHTML=Array.from({length:8},(_,i)=>{
+    const s=i+1,c=(curriculumData[s]||[]).length,col=semColors2[i];
+    return `<div onclick="showCurrSem(${s})" id="ctab-${s}" style="display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);border:1px solid ${s===activeCurrSem?col:'var(--border)'};background:${s===activeCurrSem?col+'18':'var(--card)'};color:${s===activeCurrSem?col:'var(--muted)'};font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s">
+      <span style="width:17px;height:17px;border-radius:4px;background:${col};display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff">${s}</span>
+      Sem ${s} <span style="font-size:9px;font-family:'DM Mono',monospace;opacity:.7">${c}</span>
+    </div>`;
+  }).join('');
+}
+
+function showCurrSem(sem){
+  activeCurrSem=sem;
+  Array.from({length:8},(_,i)=>{
+    const s=i+1,col=semColors2[i],tab=document.getElementById(`ctab-${s}`);
+    if(!tab)return;
+    const a=s===sem;
+    tab.style.borderColor=a?col:'var(--border)';
+    tab.style.background=a?col+'18':'var(--card)';
+    tab.style.color=a?col:'var(--muted)';
+  });
+  const subjects=curriculumData[sem]||[];
+  const tTotal=subjects.reduce((a,s)=>a+(s.topics?.length||0),0);
+  const stTotal=subjects.reduce((a,s)=>a+(s.topics||[]).reduce((b,t)=>b+(t.subtopics?.length||0),0),0);
+  const sr=document.getElementById('curr-stats-row');
+  if(sr)sr.innerHTML=[{v:subjects.length,l:'Subjects',c:'var(--accent)'},{v:tTotal,l:'Topics',c:'var(--teal)'},{v:stTotal,l:'Subtopics',c:'var(--green)'}].map(x=>`<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center"><div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${x.c};letter-spacing:-0.5px">${x.v}</div><div style="font-size:11px;color:var(--muted);margin-top:3px">${x.l}</div></div>`).join('');
+  const ct=document.getElementById('curr-subjects');
+  if(!ct)return;
+  if(!subjects.length){ct.innerHTML=`<div style="text-align:center;padding:32px;color:var(--muted);font-size:13px">No subjects for Semester ${sem} yet.</div>`;return;}
+  const col=semColors2[sem-1];
+  ct.innerHTML=subjects.map((s,si)=>{
+    const topics=s.topics||[],icon=getCurrIcon(s.subject);
+    return `<div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden" id="csc-${si}">
+      <div onclick="toggleCS('csc-${si}',${si})" style="display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer">
+        <div style="width:36px;height:36px;border-radius:9px;background:${col}18;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">${icon}</div>
+        <div style="flex:1">
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--white);margin-bottom:2px">${s.subject}</div>
+          <div style="font-size:11px;color:var(--muted);font-weight:300">${topics.length} topics · ${topics.reduce((a,t)=>a+(t.subtopics?.length||0),0)} subtopics · 5 formats</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="font-size:10px;padding:2px 8px;border-radius:100px;background:${col}18;color:${col};border:1px solid ${col}30;font-family:'DM Mono',monospace;font-weight:700">${topics.length}</div>
+          <span id="cchev-${si}" style="color:var(--muted);font-size:11px;transition:transform .3s">▼</span>
+        </div>
+      </div>
+      <div style="display:none;border-top:1px solid var(--border);padding:12px 14px" id="ctp-${si}">
+        ${topics.map((t,ti)=>`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+            <div style="font-size:13px;font-weight:600;color:var(--white)">${t.name}</div>
+            <div style="display:flex;gap:3px">${['🎨','⚡','🎥'].map(f=>`<div style="font-size:9px;padding:1px 5px;border-radius:100px;border:1px solid var(--border);color:var(--muted)">${f}</div>`).join('')}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px">${(t.subtopics||[]).map(st=>`<div style="font-size:10px;color:var(--muted);padding:2px 6px;background:var(--card);border:1px solid var(--border);border-radius:4px">${st}</div>`).join('')}</div>
+          <div style="height:2px;background:var(--border);border-radius:1px;margin-bottom:7px"><div style="height:100%;width:0%;background:${col};border-radius:1px"></div></div>
+          <div style="display:flex;gap:6px">
+            <button onclick="event.stopPropagation();showPage('learning')" style="flex:1;background:${col};color:#fff;border:none;padding:7px;border-radius:var(--radius-sm);font-size:11px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif">▶ Study</button>
+            <button onclick="event.stopPropagation();if(!chatOpen)toggleChat();setTimeout(()=>sendMsg('Explain ${t.name.replace(/'/g,"\\'")} simply'),300)" style="flex:1;background:transparent;border:1px solid var(--border);color:var(--text);padding:7px;border-radius:var(--radius-sm);font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">🧠 Ask AI</button>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCS(id,idx){
+  const tp=document.getElementById(`ctp-${idx}`);
+  const chev=document.getElementById(`cchev-${idx}`);
+  const open=tp.style.display!=='none';
+  tp.style.display=open?'none':'block';
+  if(chev)chev.style.transform=open?'':'rotate(180deg)';
+}
+
+async function addCurrSubject(){
+  const subject=document.getElementById('curr-subject-input')?.value.trim();
+  const raw=document.getElementById('curr-topics-input')?.value.trim();
+  const sem=parseInt(document.getElementById('curr-sem-select')?.value||'1');
+  if(!subject)return showToast('⚠️','Enter a subject name');
+  const topics=raw?raw.split('\n').filter(t=>t.trim()).map((t,i)=>({id:`t${i}`,name:t.trim(),subtopics:[]})):[];
+  if(supabaseClient){
+    const{error}=await supabaseClient.from('curriculum').insert({institution:'Anna University',department:'Computer Science and Engineering',semester:sem,subject,topics});
+    if(error)return showToast('❌',error.message);
+  }
+  if(!curriculumData[sem])curriculumData[sem]=[];
+  curriculumData[sem].push({subject,topics,semester:sem});
+  if(document.getElementById('curr-subject-input'))document.getElementById('curr-subject-input').value='';
+  if(document.getElementById('curr-topics-input'))document.getElementById('curr-topics-input').value='';
+  renderSemTabs2();showCurrSem(sem);
+  showToast('✅',`${subject} added to Semester ${sem}!`);
+}
+
+function getCurriculumDemo(){return{1:[{subject:'Engineering Mathematics I',topics:[{id:'1',name:'Matrices',subtopics:['Eigenvalues','Cayley Hamilton','Diagonalisation']},{id:'2',name:'Differential Calculus',subtopics:['Curvature','Asymptotes','Maxima Minima']},{id:'3',name:'Multiple Integrals',subtopics:['Double Integrals','Triple Integrals','Volume']}]},{subject:'Python Programming',topics:[{id:'1',name:'Computational Thinking',subtopics:['Algorithms','Flowcharts','Pseudocode']},{id:'2',name:'Python Basics',subtopics:['Variables','Operators','Control Flow']},{id:'3',name:'Functions',subtopics:['Recursion','Modules','Lambda']}]}],2:[{subject:'Engineering Mathematics II',topics:[{id:'1',name:'Differential Equations',subtopics:['First Order','Higher Order','Applications']},{id:'2',name:'Laplace Transforms',subtopics:['Definition','Inverse','Convolution']}]},{subject:'Basic Electrical Electronics',topics:[{id:'1',name:'Electrical Circuits',subtopics:['Ohms Law','Kirchhoffs Laws','Thevenin']},{id:'2',name:'Semiconductor Devices',subtopics:['Diodes','BJT','MOSFET']}]}],3:[{subject:'Data Structures',topics:[{id:'1',name:'Linear Structures',subtopics:['Arrays','Linked Lists','Stacks','Queues']},{id:'2',name:'Trees',subtopics:['Binary Trees','BST','AVL Trees']},{id:'3',name:'Sorting',subtopics:['Quick Sort','Merge Sort','Heap Sort']}]},{subject:'Discrete Mathematics',topics:[{id:'1',name:'Logic and Proofs',subtopics:['Propositional Logic','Predicate Logic','Induction']},{id:'2',name:'Graph Theory',subtopics:['Graphs','Trees','Spanning Trees']}]}],4:[{subject:'Operating Systems',topics:[{id:'1',name:'Process Management',subtopics:['Scheduling','IPC','Threads']},{id:'2',name:'Memory Management',subtopics:['Paging','Segmentation','Virtual Memory']}]},{subject:'Database Management Systems',topics:[{id:'1',name:'Relational Model',subtopics:['Relational Algebra','SQL','Views']},{id:'2',name:'Database Design',subtopics:['Normal Forms','BCNF','Decomposition']}]}],5:[{subject:'Computer Networks',topics:[{id:'1',name:'Physical Layer',subtopics:['OSI Model','Transmission Media']},{id:'2',name:'Network Layer',subtopics:['IP Addressing','Routing','IPv6']}]},{subject:'Software Engineering',topics:[{id:'1',name:'Software Process',subtopics:['Process Models','Agile','Scrum']},{id:'2',name:'Testing',subtopics:['Unit Testing','Integration','System Testing']}]}],6:[{subject:'Cryptography',topics:[{id:'1',name:'Symmetric Key',subtopics:['DES','AES','Modes']},{id:'2',name:'Asymmetric Key',subtopics:['RSA','Diffie Hellman','Signatures']}]},{subject:'Web Technologies',topics:[{id:'1',name:'HTML CSS',subtopics:['HTML5','CSS Selectors','Flexbox']},{id:'2',name:'JavaScript',subtopics:['DOM','Events','AJAX']}]}],7:[{subject:'Artificial Intelligence',topics:[{id:'1',name:'Search Strategies',subtopics:['BFS DFS','A Star','Heuristic']},{id:'2',name:'Knowledge Representation',subtopics:['Logic','Inference','Resolution']}]},{subject:'Machine Learning',topics:[{id:'1',name:'Supervised Learning',subtopics:['Linear Regression','Decision Trees','SVM']},{id:'2',name:'Neural Networks',subtopics:['Perceptron','Backpropagation','CNN']}]}],8:[{subject:'Cloud Computing',topics:[{id:'1',name:'Cloud Fundamentals',subtopics:['IaaS PaaS SaaS','Virtualisation','Containers']},{id:'2',name:'DevOps',subtopics:['Docker','Kubernetes','CI/CD']}]},{subject:'Big Data Analytics',topics:[{id:'1',name:'Hadoop Ecosystem',subtopics:['HDFS','MapReduce','YARN']},{id:'2',name:'Apache Spark',subtopics:['RDD','Spark SQL','Streaming']}]}]};}
+
+const _spOrig=window.showPage;
+window.showPage=function(p,n){
+  if(_spOrig)_spOrig(p,n);
+  if(p==='curriculum'){
+    if(!Object.keys(curriculumData).length){loadCurriculumData().then(()=>renderCurriculumPage());}
+    else renderCurriculumPage();
+    const titles2=document.getElementById('topbar-title');
+    if(titles2)titles2.textContent='Curriculum 📚';
+  }
+};
+
+loadCurriculumData();
+
+// ════════════════════════════════════════
+// START
+// ════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
