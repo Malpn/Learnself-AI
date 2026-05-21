@@ -1722,5 +1722,196 @@ loadCurriculumData();
 // ════════════════════════════════════════
 init();
 </script>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// BEHAVIORAL ENGINE INTEGRATION
+// ═══════════════════════════════════════════════════════════
+
+// Override onClarity to also detect behavioral signal
+const _origOnClarity = window.onClarity;
+window.onClarity = function(type) {
+  if(_origOnClarity) _origOnClarity(type);
+  // Detect clarity signal
+  if(window.BE && window.BE.currentSession.startTime) {
+    window.BE.detectClarity(type, 'current');
+  }
+};
+
+// Override sendMsg to detect AI question depth
+const _origSendMsg = window.sendMsg;
+window.sendMsg = async function(text) {
+  if(window.BE && text) {
+    window.BE.detectAIQuestion(text, window.currentPage || 'learning');
+    // Check for cultural signals in AI questions
+    window.BE.detectCulturalSignal(text, 'ai_tutor');
+  }
+  if(_origSendMsg) return await _origSendMsg(text);
+};
+
+// Override showPage to track session start/end
+const _origShowPageBE = window.showPage;
+window.showPage = function(pageId, navEl) {
+  // End previous session if on learning page
+  if(window.currentPage === 'learning' && window.BE && window.BE.currentSession.startTime) {
+    window.BE.endSession();
+  }
+  if(_origShowPageBE) _origShowPageBE(pageId, navEl);
+  window.currentPage = pageId;
+  // Start new session if going to learning page
+  if(pageId === 'learning' && window.BE) {
+    const d = window.DATA?.[window.activeProfile || 'eng'];
+    window.BE.startSession(d?.topic || 'unknown', d?.subject || 'unknown', 4);
+    window.BE.detectPeakHour();
+  }
+};
+
+// Override format tab switching to detect format choice
+const _origShowContent = window.showContent;
+window.showContent = function(idx, d) {
+  if(_origShowContent) _origShowContent(idx, d);
+  if(window.BE && d?.formats?.[idx]) {
+    const format = d.formats[idx].label.toLowerCase().replace('-','').replace(' ','');
+    window.BE.detectFormatChoice(format, idx === 0);
+  }
+};
+
+// Add external connections UI to fingerprint page
+function renderExternalConnections() {
+  const platforms = [
+    { id: 'youtube', name: 'YouTube', icon: '🎬', desc: 'What you watch for learning and curiosity', benefit: 'Reveals interests beyond curriculum' },
+    { id: 'github', name: 'GitHub', icon: '💻', desc: 'What you build outside class', benefit: 'Strongest identity signal — creation' },
+    { id: 'spotify', name: 'Spotify', icon: '🎵', desc: 'Podcasts and educational audio', benefit: 'Learning style and cultural identity' },
+    { id: 'google', name: 'Google Activity', icon: '🔍', desc: 'What you search when curious', benefit: 'Voluntary curiosity patterns' },
+  ];
+
+  return `
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px">
+    <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--white);margin-bottom:4px">🔗 Deepen Your Insights (Optional)</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:14px;font-weight:300;line-height:1.5">Connect external sources to build a richer picture of who you are. Every connection is your choice. You can disconnect anytime. Your data is only used to show you better insights about yourself — never shared.</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${platforms.map(p => `
+        <div style="display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm)">
+          <div style="font-size:20px;flex-shrink:0">${p.icon}</div>
+          <div style="flex:1">
+            <div style="font-size:12px;font-weight:600;color:var(--white);margin-bottom:1px">${p.name}</div>
+            <div style="font-size:10px;color:var(--muted);font-weight:300">${p.desc}</div>
+            <div style="font-size:10px;color:var(--teal);margin-top:2px">✦ ${p.benefit}</div>
+          </div>
+          <button onclick="handleConnect('${p.id}')" id="connect-${p.id}" style="background:transparent;border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:var(--radius-sm);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:'DM Sans',sans-serif;transition:all .2s">Connect</button>
+        </div>`).join('')}
+    </div>
+    <div style="margin-top:10px;padding:10px 12px;background:rgba(0,214,143,0.04);border:1px solid rgba(0,214,143,0.1);border-radius:var(--radius-sm)">
+      <div style="font-size:10px;color:var(--green);font-weight:300;line-height:1.5">🔒 Your privacy is protected. We see aggregated interest patterns — not individual videos or searches. You control what you share. Disconnect anytime from your settings.</div>
+    </div>
+  </div>`;
+}
+
+function handleConnect(platform) {
+  const btn = document.getElementById(`connect-${platform}`);
+  if(!btn) return;
+  // Show recommendation based on platform
+  const recommendations = {
+    youtube: 'Recommended — YouTube reveals what you explore voluntarily beyond your curriculum. Highest signal quality.',
+    github: 'Highly recommended — What you build when nobody asks is the clearest identity signal we have.',
+    spotify: 'Good for cultural identity — reveals podcast interests and learning audio habits.',
+    google: 'Optional — Search patterns reveal curiosity depth but require more trust.',
+  };
+  showToast('🔗', recommendations[platform] || 'Connecting...');
+  // In production: trigger OAuth flow
+  setTimeout(() => {
+    btn.textContent = '✓ Connected';
+    btn.style.background = 'rgba(0,214,143,0.1)';
+    btn.style.borderColor = 'var(--green)';
+    btn.style.color = 'var(--green)';
+    showToast('✅', `${platform} connected! We'll start building insights from your activity.`);
+  }, 1000);
+}
+
+// Add qualified signals display to fingerprint page
+async function renderQualifiedSignals() {
+  if(!window.BE) return '';
+  const signals = await window.BE.getQualifiedSignals(30);
+  if(!signals.length) return '';
+
+  const confidenceColor = (score) => {
+    if(score >= 80) return 'var(--green)';
+    if(score >= 60) return 'var(--teal)';
+    if(score >= 40) return 'var(--gold)';
+    return 'var(--muted)';
+  };
+
+  const confidenceLabel = (score) => {
+    if(score >= 80) return 'Confirmed';
+    if(score >= 60) return 'Established';
+    if(score >= 40) return 'Emerging';
+    return 'Building';
+  };
+
+  return `
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px">
+    <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--white);margin-bottom:12px">🧬 Qualified Signals</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${signals.map(s => `
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <div style="font-size:12px;font-weight:600;color:var(--white)">${s.signal_label}</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div style="font-size:9px;font-family:'DM Mono',monospace;color:${confidenceColor(s.confidence_score)}">${confidenceLabel(s.confidence_score)}</div>
+              <div style="font-size:10px;font-family:'DM Mono',monospace;color:${confidenceColor(s.confidence_score)};background:${confidenceColor(s.confidence_score)}15;padding:1px 6px;border-radius:3px">${s.confidence_score}%</div>
+            </div>
+          </div>
+          <div style="height:3px;background:var(--border);border-radius:2px;overflow:hidden">
+            <div style="height:100%;width:${s.confidence_score}%;background:${confidenceColor(s.confidence_score)};border-radius:2px;transition:width 1s ease"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px;font-size:10px;color:var(--muted);font-family:'DM Mono',monospace">
+            <span>↑ ${s.frequency_count} detections</span>
+            <span>· ${s.voluntary_count} voluntary</span>
+            ${s.cross_signal_count > 1 ? `<span>· ${s.cross_signal_count} signals agree</span>` : ''}
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// Enhance fingerprint page with qualified signals and external connections
+const _origShowPageFP = window.showPage;
+window.showPage = function(pageId, navEl) {
+  _origShowPageFP(pageId, navEl);
+  if(pageId === 'fingerprint') {
+    setTimeout(async () => {
+      const fp = document.getElementById('page-fingerprint');
+      if(!fp) return;
+      // Add qualified signals if not already added
+      if(!document.getElementById('qualified-signals-section')) {
+        const qualSection = document.createElement('div');
+        qualSection.id = 'qualified-signals-section';
+        qualSection.innerHTML = await renderQualifiedSignals();
+        fp.querySelector('.fp-suggestion')?.before(qualSection);
+      }
+      // Add external connections if not already added
+      if(!document.getElementById('external-connections-section')) {
+        const extSection = document.createElement('div');
+        extSection.id = 'external-connections-section';
+        extSection.innerHTML = renderExternalConnections();
+        fp.appendChild(extSection);
+      }
+    }, 500);
+  }
+};
+
+// Track topic revisits
+window._topicVisitHistory = {};
+window.trackTopicVisit = function(topicId) {
+  const now = Date.now();
+  if(window._topicVisitHistory[topicId]) {
+    const daysSince = (now - window._topicVisitHistory[topicId]) / (1000 * 60 * 60 * 24);
+    if(window.BE) window.BE.detectTopicRevisit(topicId, Math.round(daysSince));
+  }
+  window._topicVisitHistory[topicId] = now;
+};
+
+console.log('🧬 Behavioral Engine Integration loaded');
+</script>
 </body>
 </html>
